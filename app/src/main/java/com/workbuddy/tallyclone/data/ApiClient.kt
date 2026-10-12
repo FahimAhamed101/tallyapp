@@ -96,11 +96,14 @@ object ApiClient {
                 conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
             }
 
-            android.util.Log.d("ApiClient", "REQUEST: $wireMethod $url token=${token?.take(6)} biz=$businessId")
+            // Debug builds only, and never the body or the token: a release APK
+            // that writes every response payload and the bearer token prefix to
+            // logcat hands the account's data to anything that can read the log.
+            if (BuildConfig.DEBUG) android.util.Log.d("ApiClient", "REQUEST: $wireMethod $url")
             val status = conn.responseCode
             val stream = if (status in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use(BufferedReader::readText).orEmpty()
-            android.util.Log.d("ApiClient", "RESPONSE: $status text=$text")
+            if (BuildConfig.DEBUG) android.util.Log.d("ApiClient", "RESPONSE: $status $wireMethod $url")
 
             if (status !in 200..299) {
                 val message = runCatching { JSONObject(text).optString("message") }

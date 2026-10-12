@@ -57,6 +57,16 @@ fun toneColor(tone: String): Color = when (tone) {
     else -> TallyColors.TextStrong
 }
 
+/**
+ * The headline form of an amount: "৫,২২২.০০" -> "৫,২২২".
+ *
+ * The reference strips the ".০০" from the big summary figures and keeps it on
+ * the ledger rows, which is what makes the summary read as a headline rather
+ * than as another line of the table. Only a trailing ".০০" goes: "১২.৫০" is a
+ * real fraction and is left alone.
+ */
+fun compactAmount(display: String): String = display.removeSuffix(".০০")
+
 /** Red strip under the toolbar when a request fails, with a Retry action. */
 @Composable
 fun ErrorBanner(store: AppStore, onRetry: () -> Unit) {

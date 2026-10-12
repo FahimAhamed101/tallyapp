@@ -24,8 +24,8 @@ import {
 
 const KINDS = [
   { value: '', label: 'সব ধরন' },
-  { value: 'cash_sale', label: 'কাশ বেচা' },
-  { value: 'cash_purchase', label: 'কাশ কেনা' },
+  { value: 'cash_sale', label: 'ক্যাশ বেচা' },
+  { value: 'cash_purchase', label: 'ক্যাশ কেনা' },
   { value: 'expense', label: 'খরচ' },
   { value: 'owner_in', label: 'মালিক দিল' },
   { value: 'owner_out', label: 'মালিক নিল' },

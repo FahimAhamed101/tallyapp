@@ -90,8 +90,12 @@ fun CashSellScreen(
     val canSubmit = numeric > 0 && !submitting && !photo.uploading
 
     val inflow = cashEntryInflow(kind)
-    val available = store.cashbox?.currentCashRaw ?: 0.0
-    val shortfall = numeric - available
+    // Null until the cashbox has loaded. Reading "not loaded yet" as zero made
+    // every withdrawal look like an overdraft right after a business switch,
+    // when `cashbox` is briefly null — so there is no shortfall to report until
+    // there is a figure to compare against.
+    val available: Double? = store.cashbox?.currentCashRaw
+    val shortfall = if (available == null) 0.0 else numeric - available
 
     // Only the two transaction-like forms carry a date and a photo. The
     // reference's খরচ / মালিক দিল / মালিক নিল forms show neither.
@@ -146,10 +150,13 @@ fun CashSellScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(40.dp).clickable { onBack() },
+                Modifier
+                    .size(40.dp)
+                    .clickable { onBack() }
+                    .backSemantics(),
                 contentAlignment = Alignment.Center,
             ) {
-                LineIcon(TallyIcons.ChevronLeft, TallyColors.TextPrimary, 24.dp, strokeWidth = 2.2f)
+                LineIcon(TallyIcons.ArrowLeft, TallyColors.TextPrimary, 24.dp, strokeWidth = 2.2f)
             }
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f)) {
@@ -264,7 +271,7 @@ fun CashSellScreen(
         ShortfallDialog(
             shortfall = shortfall,
             paid = numeric,
-            currentCash = available,
+            currentCash = available ?: 0.0,
             onDismiss = { showShortfall = false },
             onAddCash = { shortcut ->
                 showShortfall = false
@@ -308,7 +315,7 @@ private fun ShortfallDialog(
             Text("ক্যাশে ঘাটতি", fontSize = 15.sp, color = TallyColors.TextPrimary)
             Spacer(Modifier.height(6.dp))
             Text(
-                text = bengaliAmount(shortfall),
+                text = "৳" + bengaliAmount(shortfall),
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 color = TallyColors.ZeroRed,
@@ -329,7 +336,7 @@ private fun ShortfallDialog(
 
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "ঘাটতি পূরেণর জন্য ক্যাশ পাওয়ার এন্ট্রি দেই।",
+                text = "ঘাটতি পূরণের জন্য ক্যাশ পাবার এন্ট্রি দেই।",
                 fontSize = 15.sp,
                 color = TallyColors.TextPrimary,
                 textAlign = TextAlign.Center,

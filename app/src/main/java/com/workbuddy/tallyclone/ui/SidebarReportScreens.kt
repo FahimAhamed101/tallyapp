@@ -44,6 +44,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -82,7 +84,8 @@ fun ReportTopBar(
                 Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .clickable { onBack() },
+                    .clickable { onBack() }
+                    .backSemantics(),
                 contentAlignment = Alignment.Center,
             ) {
                 LineIcon(
@@ -112,12 +115,19 @@ fun ReportTopBar(
 @Composable
 fun FilterDateBar(
     periodLabel: String = "দিন",
-    dateLabel: String = "০৬ অক্টোবর",
+    // Not a date. This was the literal "০৬ অক্টোবর", which made a bar that had
+    // been given no period at all look like it was showing one — a plausible
+    // fake is worse than an obvious blank, because nobody reports the blank.
+    dateLabel: String = "…",
     showPeriodDropdown: Boolean = true,
     showCheckbox: Boolean = false,
     checkboxLabel: String = "সংক্ষিপ্ত",
     checked: Boolean = false,
     onCheckedChange: ((Boolean) -> Unit)? = null,
+    // Paging forward past today asks for a period that has not happened. The
+    // payloads already carry this as `canNext`; the bar used to ignore it, so
+    // the › arrow walked into empty future days and months.
+    canNext: Boolean = true,
     onPeriodSelected: (String) -> Unit = {},
     onPrevDate: () -> Unit = {},
     onNextDate: () -> Unit = {},
@@ -202,33 +212,39 @@ fun FilterDateBar(
                 color = Color(0xFF1F2937),
                 fontWeight = FontWeight.Medium,
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(4.dp))
+            // 32dp, not 20: a 20dp arrow is less than half the 48dp minimum
+            // touch target and is genuinely awkward to hit on a phone.
             Box(
                 Modifier
-                    .size(20.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .clickable { onPrevDate() },
+                    .clickable { onPrevDate() }
+                    .semantics { contentDescription = "আগের" },
                 contentAlignment = Alignment.Center,
             ) {
                 LineIcon(
                     paths = TallyIcons.ChevronLeft,
                     color = Color(0xFF4B5563),
-                    size = 14.dp,
+                    size = 15.dp,
                     strokeWidth = 2.4f,
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(4.dp))
             Box(
                 Modifier
-                    .size(20.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .clickable { onNextDate() },
+                    .clickable(enabled = canNext) { onNextDate() }
+                    .semantics { contentDescription = "পরের" },
                 contentAlignment = Alignment.Center,
             ) {
                 LineIcon(
                     paths = TallyIcons.ChevronRight,
-                    color = Color(0xFF4B5563),
-                    size = 14.dp,
+                    // Greyed out when there is nowhere forward to go, so the
+                    // arrow says so before it is tapped rather than after.
+                    color = if (canNext) Color(0xFF4B5563) else Color(0xFFC7CBD1),
+                    size = 15.dp,
                     strokeWidth = 2.4f,
                 )
             }
@@ -517,6 +533,7 @@ fun SalesPurchaseReportScreen(
             checkboxLabel = "সংক্ষিপ্ত",
             checked = concise,
             onCheckedChange = { concise = it },
+            canNext = period.canNext,
             onPeriodSelected = period::selectPeriod,
             onPrevDate = { period.shift(-1) },
             onNextDate = { period.shift(1) },
@@ -683,6 +700,7 @@ fun ExpenseReportScreen(
             dateLabel = period.dateLabel,
             showPeriodDropdown = true,
             showCheckbox = false,
+            canNext = period.canNext,
             onPeriodSelected = period::selectPeriod,
             onPrevDate = { period.shift(-1) },
             onNextDate = { period.shift(1) },
@@ -692,17 +710,49 @@ fun ExpenseReportScreen(
         when {
             loading -> LoadingBox()
             shown.isEmpty() -> EmptyReportIllustration(caption = "কোন লেনদেন নেই।")
-            else -> Column(
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                shown.forEach { entry ->
-                    ExpenseRow(
-                        title = entry.category.ifBlank { entry.description.ifBlank { "সাধারণ খরচ" } },
-                        time = entry.dateDisplay.ifBlank { "আজ" },
-                        amount = entry.amountDisplay,
-                    )
+            else -> {
+                val total = shown.sumOf { it.amountRaw }
+                Column(Modifier.weight(1f)) {
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        shown.forEach { entry ->
+                            ExpenseRow(
+                                title = entry.category.ifBlank { entry.description },
+                                // The time of day when the API sent one; the
+                                // bare date the forms post has no time to show.
+                                time = timeLabel(entry.date) ?: entry.dateDisplay,
+                                amount = entry.amountDisplay,
+                            )
+                        }
+                    }
+
+                    // মোট — the period's total, pinned under the rows so it does
+                    // not scroll away from the figures it is the sum of.
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "মোট",
+                            fontSize = 15.sp,
+                            color = Color(0xFF1F2937),
+                            modifier = Modifier.weight(1.3f),
+                        )
+                        Text(
+                            text = bengaliAmount(total),
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFD32F2F),
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.navigationBarsPadding())
                 }
             }
         }
@@ -719,22 +769,40 @@ private fun ExpenseRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // The reference leads each খরচ row with a red ৳ badge, the same way
+            // a customer row leads with an avatar — money leaving the drawer is
+            // the one thing every row has in common.
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFA11D21)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("৳", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1.3f)) {
+                // Time first: a day's expenses are read together, and the order
+                // within the day is the useful part.
                 Text(
-                    text = title,
+                    text = time,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF1E2022),
                 )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = time,
-                    fontSize = 12.5.sp,
-                    color = Color(0xFF6B7280),
-                )
+                if (title.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = title,
+                        fontSize = 12.5.sp,
+                        color = Color(0xFF6B7280),
+                        maxLines = 1,
+                    )
+                }
             }
 
             Text(
@@ -766,6 +834,7 @@ fun DueReportScreen(
 ) {
     var loading by remember { mutableStateOf(true) }
     var transactions by remember { mutableStateOf<List<TransactionDetailItem>>(emptyList()) }
+    val period = rememberReportPeriod()
 
     LaunchedEffect(Unit) {
         loading = true
@@ -773,43 +842,26 @@ fun DueReportScreen(
         loading = false
     }
 
-    // Filter customer/supplier due transactions
-    val dueList = transactions.filter {
-        it.kind == "payment_received" || it.kind == "payment_made" || it.kind == "sale" || it.kind == "purchase"
+    // দিলাম = what went out on credit terms; পেলাম = what came back in.
+    //
+    // The kinds are listed explicitly rather than inferred from `tone`. Tones
+    // are only pabo / debo / zero, so the old `tone == "in"` test matched
+    // nothing and every row was drawn in the দিলাম column — including the
+    // payments received, which are the ones the screen exists to show.
+    val gaveKinds = setOf("sale", "payment_made")
+    val gotKinds = setOf("payment_received", "purchase", "refund")
+    val rows = transactions.filter {
+        (it.kind in gaveKinds || it.kind in gotKinds) && inSelectedPeriod(it.date, period)
     }
 
-    var totalGot = 0.0
-    var totalGave = 0.0
-    dueList.forEach {
-        if (it.kind == "payment_received") totalGot += it.amountRaw
-        if (it.kind == "sale" || it.kind == "payment_made") totalGave += it.amountRaw
-    }
-
-    // If empty list, use fallback mock if today's test customer 'vbv' is present to match Screenshot 3
-    val displayList = if (dueList.isNotEmpty()) {
-        dueList
-    } else {
-        // Show customers with balance
-        store.customers.filter { it.amountTone != "zero" }.map { c ->
-            val isGot = c.amountTone == "in"
-            TransactionDetailItem(
-                id = c.id,
-                kind = if (isGot) "payment_received" else "sale",
-                title = c.name,
-                tone = if (isGot) "in" else "out",
-                description = "",
-                amountDisplay = c.amountDisplay,
-                amountRaw = 5000.0,
-                dateDisplay = "০১:২৯ AM",
-                customerName = c.name,
-                customerPhone = c.phone,
-                customerType = c.type,
-            )
-        }
-    }
-
-    val gotDisplay = if (totalGot > 0) String.format("%,.2f", totalGot).replace("0", "০").replace("1", "১").replace("2", "২").replace("3", "৩").replace("4", "৪").replace("5", "৫").replace("6", "৬").replace("7", "৭").replace("8", "৮").replace("9", "৯") else "৫,০০০.০০"
-    val gaveDisplay = "০.০০"
+    // Totals over the rows actually shown. They used to default to the literal
+    // "৫,০০০.০০" whenever the list was empty, which reported money that was
+    // never there; an empty period now totals zero because it is zero.
+    val totalGave = rows.filter { it.kind in gaveKinds }.sumOf { it.amountRaw }
+    val totalGot = rows.filter { it.kind in gotKinds }.sumOf { it.amountRaw }
+    // আদায় is money actually collected — a narrower question than the পেলাম
+    // column, which also counts refunds and credit purchases.
+    val collected = rows.filter { it.kind == "payment_received" }.sumOf { it.amountRaw }
 
     Column(
         Modifier
@@ -818,100 +870,106 @@ fun DueReportScreen(
     ) {
         ReportTopBar(title = "বাকি হিসাব", onBack = onBack)
         FilterDateBar(
-            periodLabel = "দিন",
-            dateLabel = "০৬ অক্টোবর",
+            periodLabel = period.periodLabel,
+            dateLabel = period.dateLabel,
             showPeriodDropdown = true,
             showCheckbox = false,
+            canNext = period.canNext,
+            onPeriodSelected = period::selectPeriod,
+            onPrevDate = { period.shift(-1) },
+            onNextDate = { period.shift(1) },
         )
         TableHeaderRow(col1 = "বিবরণ", col2 = "দিলাম", col3 = "পেলাম")
 
-        if (displayList.isEmpty()) {
-            EmptyReportIllustration(caption = "কোন লেনদেন নেই।")
-        } else {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                displayList.forEach { item ->
-                    val isGot = item.kind == "payment_received" || item.tone == "in"
-                    DueRowItem(
-                        name = item.customerName.ifBlank { "vbv" },
-                        time = item.dateDisplay.ifBlank { "০১:২৯ AM" },
-                        gaveAmount = if (!isGot) item.amountDisplay else null,
-                        gotAmount = if (isGot) item.amountDisplay else null,
-                    )
-                }
-            }
-
-            // Fixed bottom totals matching Screenshot 3
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Color.White),
-            ) {
-                // Row 1: মোট | দিলাম | পেলাম
-                Row(
+        when {
+            loading -> LoadingBox()
+            rows.isEmpty() -> EmptyReportIllustration(caption = "কোন লেনদেন নেই।")
+            else -> {
+                Column(
                     Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
                 ) {
-                    Text(
-                        text = "মোট",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1F2937),
-                        modifier = Modifier.weight(1.3f),
-                    )
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .background(Color(0xFFF3F4F6))
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = gaveDisplay,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFD32F2F),
+                    rows.forEach { tx ->
+                        val got = tx.kind in gotKinds
+                        DueRowItem(
+                            name = tx.customerName.ifBlank { tx.title },
+                            time = tx.dateDisplay,
+                            gaveAmount = if (!got) tx.amountDisplay else null,
+                            gotAmount = if (got) tx.amountDisplay else null,
                         )
                     }
-                    Text(
-                        text = gotDisplay,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF108A00),
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                    )
                 }
 
-                // Row 2: আদায় (বা বাকি)
-                Row(
+                // Bottom totals
+                Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .background(Color.White),
                 ) {
-                    Text(
-                        text = "আদায়",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF108A00),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = gotDisplay,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF108A00),
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                    )
+                    // Row 1: মোট | দিলাম | পেলাম
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "মোট",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1F2937),
+                            modifier = Modifier.weight(1.3f),
+                        )
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .background(Color(0xFFF3F4F6))
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = bengaliAmount(totalGave),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFD32F2F),
+                            )
+                        }
+                        Text(
+                            text = bengaliAmount(totalGot),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF108A00),
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    // Row 2: আদায়
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "আদায়",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF108A00),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = bengaliAmount(collected),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF108A00),
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.navigationBarsPadding())
                 }
-                Spacer(Modifier.navigationBarsPadding())
             }
         }
     }
@@ -1011,6 +1069,7 @@ fun CashAccountReportScreen(
     initialTab: Int = 0,
     onBack: () -> Unit,
     onOpenOwnerReport: (() -> Unit)? = null,
+    onReconcile: () -> Unit = {},
     onLoadPeriod: (Int, String?) -> Unit = { _, _ -> },
 ) {
     var selectedTab by remember { mutableIntStateOf(initialTab) }
@@ -1103,12 +1162,22 @@ fun CashAccountReportScreen(
             CashboxReportTab(
                 report = report?.takeIf { it.period == "day" },
                 onShift = { delta -> onLoadPeriod(0, shiftPeriod("day", report?.periodKey, delta)) },
+                onReconcile = onReconcile,
             )
         } else {
             CashReportTab(
                 report = report?.takeIf { it.period == "month" },
                 onShift = { delta -> onLoadPeriod(1, shiftPeriod("month", report?.periodKey, delta)) },
                 onOpenOwnerReport = onOpenOwnerReport,
+                // The month tab is the only one that shows the period dropdown,
+                // and the two granularities are the screen's two tabs — so
+                // picking "দিন" here is a tab switch, not a silent no-op.
+                onSelectPeriod = { picked ->
+                    if (picked == "day") {
+                        selectedTab = 0
+                        onLoadPeriod(0, null)
+                    }
+                },
             )
         }
     }
@@ -1119,6 +1188,7 @@ fun CashAccountReportScreen(
 private fun CashboxReportTab(
     report: com.workbuddy.tallyclone.data.CashReportData?,
     onShift: (Int) -> Unit,
+    onReconcile: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -1131,10 +1201,21 @@ private fun CashboxReportTab(
             showPeriodDropdown = false,
             showCheckbox = true,
             checkboxLabel = "বিস্তারিত",
+            canNext = report?.canNext == true,
             onPrevDate = { onShift(-1) },
             onNextDate = { onShift(1) },
         )
         TableHeaderRow(col1 = "বিবরণ", col2 = "পেলাম", col3 = "দিলাম")
+
+        // The payload arrives after the screen does, so an empty table would
+        // otherwise claim there were no movements in a period that is still
+        // being fetched.
+        if (report == null) {
+            LoadingBox()
+            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.navigationBarsPadding())
+            return@Column
+        }
 
         Column(
             Modifier
@@ -1236,7 +1317,7 @@ private fun CashboxReportTab(
                     .height(48.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .background(Color(0xFFBA1A1A))
-                    .clickable {},
+                    .clickable { onReconcile() },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -1257,6 +1338,7 @@ private fun CashReportTab(
     report: com.workbuddy.tallyclone.data.CashReportData?,
     onShift: (Int) -> Unit,
     onOpenOwnerReport: (() -> Unit)? = null,
+    onSelectPeriod: (String) -> Unit = {},
 ) {
     Column(
         Modifier
@@ -1268,10 +1350,21 @@ private fun CashReportTab(
             dateLabel = report?.periodLabel ?: "…",
             showPeriodDropdown = true,
             showCheckbox = false,
+            onPeriodSelected = onSelectPeriod,
+            canNext = report?.canNext == true,
             onPrevDate = { onShift(-1) },
             onNextDate = { onShift(1) },
         )
         TableHeaderRow(col1 = "বিবরণ", col2 = "পেলাম", col3 = "দিলাম")
+
+        // See CashboxReportTab: an empty table while the payload is in flight
+        // reads as "no movements" rather than "not loaded yet".
+        if (report == null) {
+            LoadingBox()
+            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.navigationBarsPadding())
+            return@Column
+        }
 
         Column(
             Modifier

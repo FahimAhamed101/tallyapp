@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.workbuddy.tallyclone.data.AppSettings
@@ -78,10 +79,11 @@ private fun SettingsToolbar(title: String, onBack: () -> Unit) {
             Box(
                 Modifier
                     .size(40.dp)
-                    .clickable { onBack() },
+                    .clickable { onBack() }
+                    .backSemantics(),
                 contentAlignment = Alignment.Center,
             ) {
-                LineIcon(TallyIcons.ChevronLeft, TallyColors.TextPrimary, 24.dp, strokeWidth = 2.2f)
+                LineIcon(TallyIcons.ArrowLeft, TallyColors.TextPrimary, 24.dp, strokeWidth = 2.2f)
             }
             Spacer(Modifier.width(6.dp))
             Text(
@@ -362,6 +364,11 @@ fun PinScreen(
                 onValueChange = { pin = digitsOnly(it) },
                 placeholder = "নতুন PIN",
                 icon = TallyIcons.Lock,
+                // NumberPassword raises the digits-only pad and masks the field:
+                // a PIN typed on a QWERTY keyboard in clear text is visible to
+                // anyone standing next to the phone.
+                keyboardType = KeyboardType.NumberPassword,
+                password = true,
             )
             Spacer(Modifier.height(12.dp))
             TallyField(
@@ -369,6 +376,8 @@ fun PinScreen(
                 onValueChange = { confirm = digitsOnly(it) },
                 placeholder = "PIN আবার লিখুন",
                 icon = TallyIcons.Lock,
+                keyboardType = KeyboardType.NumberPassword,
+                password = true,
             )
 
             if (tooShort && pin.isNotEmpty()) {
@@ -484,6 +493,7 @@ fun PhoneChangeScreen(
                 onValueChange = { phone = it.take(20) },
                 placeholder = "নতুন মোবাইল নম্বর",
                 icon = TallyIcons.Phone,
+                keyboardType = KeyboardType.Phone,
             )
 
             Spacer(Modifier.height(10.dp))

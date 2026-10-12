@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.workbuddy.tallyclone.data.AppStore
@@ -269,6 +270,11 @@ fun StockListScreen(
     onAddItem: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+
+    // Filtered on the client. The whole catalogue is already in memory from the
+    // bootstrap, so a round trip per keystroke would be slower and would flicker.
+    val shown = store.stock.filter { it.name.contains(query.trim(), ignoreCase = true) }
 
     Column(
         Modifier
@@ -285,7 +291,14 @@ fun StockListScreen(
         ErrorBanner(store) { scope.launch { store.refreshStock() } }
 
         if (store.stock.isNotEmpty()) {
-            StockSummaryCard(store.stockSummary)
+            StockTotalHeader(store.stockSummary?.costValue ?: 0.0)
+            StockSearch(query) { query = it }
+            Text(
+                text = "প্রোডাক্ট (${toBengaliDigits(store.stock.size.toString().padStart(2, '0'))})",
+                fontSize = 13.sp,
+                color = TallyColors.TextBody,
+                modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 6.dp),
+            )
         }
 
         Box(Modifier.weight(1f)) {
@@ -309,12 +322,17 @@ fun StockListScreen(
                     Spacer(Modifier.height(48.dp))
                 }
 
+                // A search that matches nothing is a different state from an
+                // empty shelf, and saying which one it is stops the user
+                // wondering whether their products were deleted.
+                shown.isEmpty() -> EmptyBox("কোনো প্রোডাক্ট পাওয়া যায়নি")
+
                 else -> Column(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    store.stock.forEach { item ->
+                    shown.forEach { item ->
                         StockRow(item = item, onClick = { onOpenItem(item.id) })
                         Hairline()
                     }
@@ -333,42 +351,73 @@ fun StockListScreen(
     }
 }
 
-/** The header card: how many products, what the shelf is worth, what is low. */
+/** মোট স্টক মূল্য — what the shelf is worth, behind the reference's red ৳ badge. */
 @Composable
-private fun StockSummaryCard(summary: StockSummary?) {
-    Column(
+private fun StockTotalHeader(costValue: Double) {
+    Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(TallyColors.CardCream)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                // Before the first response lands there is no summary, so the
-                // card falls back to a zeroed label rather than vanishing.
-                text = summary?.countLabel ?: "পণ্য ০টি",
-                fontSize = 13.sp,
-                color = TallyColors.TextBody,
-                maxLines = 1,
-            )
-            Spacer(Modifier.weight(1f))
-            val low = summary?.lowStockLabel.orEmpty()
-            if (low.isNotBlank()) LowStockChip(low)
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(TallyColors.CtaRed),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("৳", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = summary?.costValueLabel ?: "স্টকের মূল্য ৳০.০০",
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color = TallyColors.TextPrimary,
-            maxLines = 1,
-        )
-        val sale = summary?.saleValueLabel.orEmpty()
-        if (sale.isNotBlank()) {
-            Spacer(Modifier.height(3.dp))
-            Text(text = sale, fontSize = 12.5.sp, color = TallyColors.TextSecondary, maxLines = 1)
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text("মোট স্টক মূল্য", fontSize = 13.sp, color = TallyColors.TextSecondary)
+            Text(
+                text = bengaliAmount(costValue),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = TallyColors.TextPrimary,
+            )
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(6.dp).background(Color(0xFFF3F4F6)))
+}
+
+/** The খোঁজ box above the product list. */
+@Composable
+private fun StockSearch(value: String, onChange: (String) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier
+                .weight(1f)
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(TallyColors.FieldGray)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LineIcon(TallyIcons.Search, TallyColors.TextPrimary, 20.dp, strokeWidth = 2f)
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f)) {
+                if (value.isEmpty()) {
+                    Text("খোঁজ", fontSize = 15.sp, color = TallyColors.TextHint)
+                }
+                androidx.compose.foundation.text.BasicTextField(
+                    value = value,
+                    onValueChange = onChange,
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        fontSize = 15.sp,
+                        color = TallyColors.TextPrimary,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -378,49 +427,42 @@ private fun StockRow(item: StockItem, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(74.dp)
+            .height(70.dp)
             .clickable { onClick() }
-            .padding(start = 14.dp, end = 10.dp),
+            .padding(start = 14.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Avatar(
+            photoUrl = item.photoUrl.takeIf { it.isNotBlank() },
+            initials = item.name.take(1),
+            size = 40.dp,
+            background = Color(0xFFD1FAD1),
+            textColor = TallyColors.TextPrimary,
+        )
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = item.name,
-                    fontSize = 15.sp,
-                    color = TallyColors.TextPrimary,
-                    maxLines = 1,
-                )
-                if (item.lowStock) {
-                    Spacer(Modifier.width(6.dp))
-                    LowStockChip(item.lowStockLabel.ifBlank { "স্টক কম" })
-                }
+            Text(item.name, fontSize = 15.sp, color = TallyColors.TextPrimary, maxLines = 1)
+            if (item.lowStock) {
+                LowStockChip(item.lowStockLabel.ifBlank { "স্টক কম" })
             }
-            Spacer(Modifier.height(3.dp))
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            // Quantity over value, the way the reference reads: how many are on
+            // the shelf, and what they are worth.
             Text(
-                text = item.quantityLabel,
-                fontSize = 13.sp,
-                color = TallyColors.TextBody,
+                text = item.quantityLabel.removePrefix("স্টক: "),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = TallyColors.TextPrimary,
                 maxLines = 1,
             )
-            Spacer(Modifier.height(2.dp))
             Text(
-                text = item.priceLabel,
-                fontSize = 11.5.sp,
+                text = item.valueLabel.removePrefix("মূল্য ").replace("৳", "৳ "),
+                fontSize = 12.5.sp,
                 color = TallyColors.TextSecondary,
                 maxLines = 1,
             )
         }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = item.valueLabel,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = TallyColors.TextPrimary,
-            maxLines = 1,
-        )
-        Spacer(Modifier.width(6.dp))
-        LineIcon(TallyIcons.ChevronRight, TallyColors.TextPrimary, 20.dp, strokeWidth = 1.8f)
     }
 }
 
@@ -471,7 +513,9 @@ fun StockFormScreen(
     val editing = item != null
 
     var name by remember { mutableStateOf(item?.name.orEmpty()) }
-    var unit by remember { mutableStateOf(item?.unit.orEmpty()) }
+    // The server's default unit is "পিস" and the stock tests expect it shown, so
+    // a new product opens with it already filled in rather than blank.
+    var unit by remember { mutableStateOf(item?.unit?.takeIf { it.isNotBlank() } ?: "পিস") }
     var showUnitSheet by remember { mutableStateOf(false) }
     var purchase by remember { mutableStateOf(numText(item?.purchasePrice)) }
     var sale by remember { mutableStateOf(numText(item?.salePrice)) }
@@ -625,6 +669,7 @@ fun StockFormScreen(
                 onValueChange = { purchase = it },
                 placeholder = "ক্রয় মূল্য",
                 prefix = "৳",
+                keyboardType = KeyboardType.Decimal,
             )
             Spacer(Modifier.height(14.dp))
             TallyField(
@@ -632,6 +677,7 @@ fun StockFormScreen(
                 onValueChange = { sale = it },
                 placeholder = "বিক্রয় মূল্য",
                 prefix = "৳",
+                keyboardType = KeyboardType.Decimal,
             )
 
             Spacer(Modifier.height(14.dp))
@@ -640,6 +686,7 @@ fun StockFormScreen(
                 onValueChange = { opening = it },
                 placeholder = "প্রারম্ভিক স্টক",
                 icon = TallyIcons.Chart,
+                keyboardType = KeyboardType.Decimal,
             )
             Spacer(Modifier.height(14.dp))
             TallyField(
@@ -647,6 +694,7 @@ fun StockFormScreen(
                 onValueChange = { threshold = it },
                 placeholder = "স্টক কম হলে সতর্ক করুন",
                 icon = TallyIcons.Bell,
+                keyboardType = KeyboardType.Decimal,
             )
 
             Spacer(Modifier.height(14.dp))
@@ -1083,6 +1131,7 @@ private fun MovementSheet(
                 onValueChange = { quantity = it },
                 placeholder = "পরিমাণ ($unit)",
                 icon = TallyIcons.Box,
+                keyboardType = KeyboardType.Decimal,
             )
             Spacer(Modifier.height(12.dp))
             TallyField(
@@ -1090,6 +1139,7 @@ private fun MovementSheet(
                 onValueChange = { unitCost = it },
                 placeholder = "একক দাম",
                 prefix = "৳",
+                keyboardType = KeyboardType.Decimal,
             )
             Spacer(Modifier.height(12.dp))
             TallyField(

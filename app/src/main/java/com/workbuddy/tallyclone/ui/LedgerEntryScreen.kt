@@ -1,5 +1,6 @@
 package com.workbuddy.tallyclone.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -37,8 +38,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.workbuddy.tallyclone.data.AppStore
@@ -83,7 +87,12 @@ fun LedgerEntryScreen(
         loading = false
     }
 
-    val canSubmit = (gave.isNotBlank() || got.isNotBlank()) && !submitting && !photo.uploading
+    // Amounts, not non-blank strings. "abc" used to enable নিশ্চিত, the server
+    // then answered 400, and the failure read as the app being broken rather
+    // than as the field being wrong.
+    val gaveAmt = parseTallyAmount(gave)
+    val gotAmt = parseTallyAmount(got)
+    val canSubmit = (gaveAmt > 0 || gotAmt > 0) && !submitting && !photo.uploading
 
     fun submit() {
         if (!canSubmit) return
@@ -91,7 +100,7 @@ fun LedgerEntryScreen(
         scope.launch {
             // The reference form has two boxes; post them one after the other.
             var ok = true
-            if (gave.isNotBlank()) {
+            if (gaveAmt > 0) {
                 ok = store.addTransaction(
                     customerId = customerId,
                     box = "gave",
@@ -102,7 +111,7 @@ fun LedgerEntryScreen(
                     photoPublicId = photo.photoPublicId.takeIf { it.isNotBlank() },
                 ).isSuccess && ok
             }
-            if (got.isNotBlank()) {
+            if (gotAmt > 0) {
                 ok = store.addTransaction(
                     customerId = customerId,
                     box = "got",
@@ -143,10 +152,10 @@ fun LedgerEntryScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(40.dp).clickable { onBack() },
+                Modifier.size(40.dp).clickable { onBack() }.backSemantics(),
                 contentAlignment = Alignment.Center,
             ) {
-                LineIcon(TallyIcons.ChevronLeft, TallyColors.TextPrimary, 24.dp, strokeWidth = 2.2f)
+                LineIcon(TallyIcons.ArrowLeft, TallyColors.TextPrimary, 24.dp, strokeWidth = 2.2f)
             }
             Spacer(Modifier.width(4.dp))
             Avatar(
@@ -235,6 +244,7 @@ fun LedgerEntryScreen(
                     placeholder = "দিলাম/বেচা",
                     prefix = "৳",
                     modifier = Modifier.weight(1f),
+                    keyboardType = KeyboardType.Decimal,
                 )
                 Spacer(Modifier.width(12.dp))
                 TallyField(
@@ -243,6 +253,7 @@ fun LedgerEntryScreen(
                     placeholder = "পেলাম",
                     prefix = "৳",
                     modifier = Modifier.weight(1f),
+                    keyboardType = KeyboardType.Decimal,
                 )
             }
 
@@ -346,19 +357,34 @@ private fun LedgerRow(entry: LedgerEntryItem) {
             .height(56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(circle),
-            contentAlignment = Alignment.Center,
-        ) {
-            LineIcon(
-                if (income) TallyIcons.HandReceive else TallyIcons.HandGive,
-                if (income) TallyColors.RowGreenIcon else TallyColors.RowRedIcon,
-                20.dp,
-                strokeWidth = 1.7f,
+        // An attached ছবি doubles as the row's leading mark: a receipt is the
+        // most recognisable thing about the entry it belongs to, and it is the
+        // only way to see from the list which entries have one.
+        val photo = rememberRemoteBitmap(entry.photoUrl.takeIf { it.isNotBlank() }, maxPx = 96)
+        if (photo != null) {
+            Image(
+                bitmap = photo.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(8.dp)),
             )
+        } else {
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(circle),
+                contentAlignment = Alignment.Center,
+            ) {
+                LineIcon(
+                    if (income) TallyIcons.HandReceive else TallyIcons.HandGive,
+                    if (income) TallyColors.RowGreenIcon else TallyColors.RowRedIcon,
+                    20.dp,
+                    strokeWidth = 1.7f,
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -426,7 +452,7 @@ private fun InfoBox(smsLabel: String) {
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                text = "টালি-মেসেজের মাধ্যমে টালিখাতা থেকে লেনদেনর মেসেজ পাঠানা যায়।",
+                text = "টালি-মেসেজের মাধ্যমে টালিখাতা থেকে লেনদেনের মেসেজ পাঠানো যায়।",
                 fontSize = 13.5.sp,
                 color = TallyColors.TextBody,
                 lineHeight = 19.sp,

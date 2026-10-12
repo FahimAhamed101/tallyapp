@@ -179,8 +179,14 @@ class AppStore {
             if (it is UnauthorizedException) {
                 SessionStore.clear()
                 user = null
+            } else {
+                // A network failure, not a rejected token: stay signed in. The
+                // cold start still has to run, because bootstrap() is what
+                // clears `loading` and puts the failure on the error banner.
+                // Skipping it left the boot overlay spinning forever — an
+                // offline launch never got past the splash screen.
+                bootstrap()
             }
-            // Any other failure is a network problem: stay signed in offline.
         }
         authChecking = false
     }
@@ -249,6 +255,9 @@ class AppStore {
         stockSummary = null
         settings = null
         businesses = emptyList()
+        // Notes are per-account too. Forgetting everything but these let the
+        // next person to log in on the device read the previous one's notes.
+        notes = emptyList()
         activeBusinessId = null
         activeBusinessName = ""
         maxBusinesses = 5
@@ -563,13 +572,22 @@ class AppStore {
      */
     suspend fun changePhone(phone: String): Result<Unit> {
         val body = JSONObject().put("phone", phone.trim())
-        val result = call { ApiClient.patch("/profile", body); Unit }
-        result.onSuccess {
+        val result = call {
+            ApiClient.patch("/profile", body)
+            // The number is the login credential, so the cached account has to
+            // move with it — otherwise the drawer and the login pre-fill keep
+            // showing the number the account no longer has, and a change that
+            // actually succeeded looks like it failed.
+            UserAccount.from(ApiClient.get("/auth/me").getJSONObject("user"))
+        }
+        result.onSuccess { me ->
             connected = true
+            user = me
+            SessionStore.saveUser(me)
             refreshSettings()
             refreshProfile()
         }
-        return result
+        return result.map { }
     }
 
     // ---- মাল্টি ব্যবসা ------------------------------------------------------
@@ -673,6 +691,8 @@ class AppStore {
                 ownerReport = null
                 stock = emptyList()
                 stockSummary = null
+                // The notes belonged to the book that no longer exists.
+                notes = emptyList()
                 bootstrap()
             }
         }

@@ -106,7 +106,7 @@ class CashReportWireTest {
               "period":"month","periodKey":"2026-10","periodLabel":"অক্টোবর",
               "canPrev":true,"canNext":false,
               "rows":[
-                {"key":"opening","label":"মাসের শুরুরে ক্যাশ","tone":"in","amount":{"raw":0,"display":"০.০০"}},
+                {"key":"opening","label":"মাসের শুরুতে ক্যাশ","tone":"in","amount":{"raw":0,"display":"০.০০"}},
                 {"key":"cash_sale","label":"ক্যাশ বেচা","tone":"in","amount":{"raw":800,"display":"৮০০.০০"}}
               ],
               "totalIn":{"raw":800,"display":"৮০০.০০"},

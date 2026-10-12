@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.workbuddy.tallyclone.data.AppStore
@@ -57,12 +58,22 @@ import java.io.File
  * gallery, so "নিশ্চিত" only has to save text. Cloudinary never sees the device
  * directly: the bytes go to our own /api/uploads route as a base64 data URI and
  * the server does the signed upload.
+ *
+ * The fields are labelled on the border rather than by a placeholder. A
+ * placeholder disappears the moment something is typed, so a filled form stopped
+ * saying which box held the name and which held the number — the cash forms were
+ * fixed this way already and the reference shows the same floating labels here.
+ *
+ * [onCreated] carries the new customer's name and the পূর্বের বাকি (জের) that
+ * was entered, because both are reported on the confirmation screen. Only the
+ * caller can route to it; this screen does not know about navigation.
  */
 @Composable
 fun AddCustomerScreen(
     store: AppStore,
     customer: CustomerItem? = null,
     onBack: () -> Unit,
+    onCreated: (String, String) -> Unit = { _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -72,6 +83,13 @@ fun AddCustomerScreen(
     var name by remember { mutableStateOf(customer?.name.orEmpty()) }
     var phone by remember { mutableStateOf(customer?.phone.orEmpty()) }
     var note by remember { mutableStateOf(customer?.note.orEmpty()) }
+
+    /**
+     * পূর্বের বাকি (জের) — what this customer already owed (or was owed) before
+     * the app started keeping their books. Creating the customer with a balance
+     * is the only way to enter it, so the field exists only while creating.
+     */
+    var opening by remember { mutableStateOf("") }
 
     // Photo state. `photoDirty` keeps an untouched photo out of the PATCH body
     // so the server never re-writes (or destroys) an asset we did not change.
@@ -144,7 +162,10 @@ fun AddCustomerScreen(
         }
     }
 
-    val canSubmit = name.isNotBlank() && !submitting && !uploading
+    // An opening balance is optional, but a half-typed one ("১,২") is a mistake
+    // and is refused rather than silently dropped on the way to the server.
+    val canSubmit = name.isNotBlank() && !submitting && !uploading &&
+        (opening.isBlank() || parseTallyAmount(opening) > 0)
 
     fun submit() {
         if (!canSubmit) return
@@ -172,7 +193,24 @@ fun AddCustomerScreen(
                 )
             }
             submitting = false
-            if (result.isSuccess) onBack()
+            if (result.isSuccess) {
+                val created = result.getOrNull()
+                if (!editing && created != null && parseTallyAmount(opening) > 0) {
+                    // The balance has to become a ledger entry, not a number on
+                    // the customer: every balance in this app is derived from
+                    // transactions, so a stored figure would be overwritten by
+                    // the first real entry. A customer with a positive opening
+                    // balance owes us (বাকি বেচা / "gave"); a supplier we owe
+                    // (সাপ্লায়ার কেনা / "got").
+                    store.addTransaction(
+                        customerId = created.id,
+                        box = if (isCustomer) "gave" else "got",
+                        amount = opening.trim(),
+                        description = "পূর্বের বাকি (জের)",
+                    )
+                }
+                if (editing) onBack() else onCreated(name.trim(), opening)
+            }
         }
     }
 
@@ -195,10 +233,11 @@ fun AddCustomerScreen(
                 Box(
                     Modifier
                         .size(40.dp)
-                        .clickable { onBack() },
+                        .clickable { onBack() }
+                        .backSemantics(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    LineIcon(TallyIcons.ChevronLeft, TallyColors.TextPrimary, 24.dp, strokeWidth = 2.2f)
+                    LineIcon(TallyIcons.ArrowLeft, TallyColors.TextPrimary, 24.dp, strokeWidth = 2.2f)
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(
@@ -293,28 +332,40 @@ fun AddCustomerScreen(
 
                 Spacer(Modifier.height(22.dp))
 
-                TallyField(
+                TallyLabelledField(
+                    label = "নাম",
                     value = name,
                     onValueChange = { name = it },
-                    placeholder = "নাম",
                     icon = TallyIcons.Person,
                 )
                 Spacer(Modifier.height(16.dp))
-                TallyField(
+                TallyLabelledField(
+                    label = "মোবাইল নম্বর",
                     value = phone,
                     onValueChange = { phone = it },
-                    placeholder = "মোবাইল নম্বর",
                     icon = TallyIcons.Phone,
+                    keyboardType = KeyboardType.Phone,
                 )
                 Spacer(Modifier.height(16.dp))
-                TallyField(
+                TallyLabelledField(
+                    label = "বিবরণ",
                     value = note,
                     onValueChange = { note = it },
-                    placeholder = "বিবরণ",
                     icon = TallyIcons.NoteEdit,
                     singleLine = false,
                     minHeight = 88.dp,
                 )
+
+                if (!editing) {
+                    Spacer(Modifier.height(16.dp))
+                    TallyLabelledField(
+                        label = "পূর্বের বাকি (জের)",
+                        value = opening,
+                        onValueChange = { opening = it },
+                        prefix = "৳",
+                        keyboardType = KeyboardType.Decimal,
+                    )
+                }
 
                 val message = localError ?: store.error
                 if (!message.isNullOrBlank()) {
@@ -367,6 +418,74 @@ fun AddCustomerScreen(
                 },
                 onDismiss = { showPicker = false },
             )
+        }
+    }
+}
+
+/**
+ * "…কে টালিতে যোগ করা হয়েছে।" — shown after a customer is created.
+ *
+ * The info box deliberately says the opening balance was **added**, not that an
+ * SMS was sent. The reference's wording is "টালি-মেসেজ পাঠানো হয়েছে", but
+ * nothing in this backend sends one, and a confirmation that claims an SMS the
+ * shopkeeper's customer never receives is worse than no confirmation at all.
+ */
+@Composable
+fun CustomerAddedScreen(
+    name: String,
+    opening: String,
+    onDone: () -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(TallyColors.PageWhite)
+            .clickable { onDone() },
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            Spacer(Modifier.weight(1f))
+
+            Box(
+                Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(TallyColors.DeboGreen),
+                contentAlignment = Alignment.Center,
+            ) {
+                LineIcon(TallyIcons.Check, Color.White, 38.dp, strokeWidth = 2.6f)
+            }
+
+            Spacer(Modifier.height(22.dp))
+            Text(
+                text = "\"$name\" - কে টালিতে যোগ করা হয়েছে।",
+                fontSize = 16.sp,
+                color = TallyColors.TextPrimary,
+                textAlign = TextAlign.Center,
+            )
+
+            if (opening.isNotBlank()) {
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    text = "পূর্বের বাকি (জের) ${bengaliAmount(parseTallyAmount(opening))} টাকা যোগ করা হয়েছে।",
+                    fontSize = 13.sp,
+                    color = TallyColors.TextSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(TallyColors.InfoBg)
+                        .padding(14.dp),
+                )
+            }
+
+            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

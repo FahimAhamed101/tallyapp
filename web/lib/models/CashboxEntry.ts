@@ -35,7 +35,7 @@ export type CashboxKind =
   | 'owner_in'
   | 'owner_out';
 
-/** +1 money in, -1 money out. Drives বর্তমান কাশ. */
+/** +1 money in, -1 money out. Drives বর্তমান ক্যাশ. */
 const FLOW: Record<CashboxKind, number> = {
   cash_sale: 1,
   owner_in: 1,

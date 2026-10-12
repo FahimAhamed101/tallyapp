@@ -247,7 +247,7 @@ export async function cashReport(
   });
 
   const opening = cashBefore(moves, from);
-  const openingLabel = period === 'day' ? 'দিনের শুরুরে ক্যাশ' : 'মাসের শুরুরে ক্যাশ';
+  const openingLabel = period === 'day' ? 'দিনের শুরুতে ক্যাশ' : 'মাসের শুরুতে ক্যাশ';
   const keys = period === 'day' ? DAY_ROWS : MONTH_ROWS;
 
   const rows: CashReportRow[] = [

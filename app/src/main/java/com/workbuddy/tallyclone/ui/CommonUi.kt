@@ -39,9 +39,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +54,16 @@ import androidx.compose.ui.unit.sp
 val GoldBrush: Brush = Brush.horizontalGradient(
     listOf(TallyColors.GoldStart, TallyColors.GoldEnd),
 )
+
+/**
+ * Names a back affordance for TalkBack.
+ *
+ * Every icon in the app is drawn with `contentDescription = null`, which is
+ * right for a decorative glyph and wrong for the one control that leaves a
+ * screen. A back arrow built from a Box and a LineIcon is announced as an
+ * unlabelled clickable, so a screen-reader user has no way to find the way out.
+ */
+fun Modifier.backSemantics(): Modifier = semantics { contentDescription = "পেছনে" }
 
 // ---------------------------------------------------------------------------
 // Gold toolbar (shared by টালি / ক্যাশবক্স / ওয়ালেট)
@@ -158,7 +172,7 @@ data class TallyTab(val label: String, val paths: List<String>)
 val TallyTabs = listOf(
     TallyTab("টালি", TallyIcons.NavTally),
     TallyTab("ক্যাশবক্স", TallyIcons.NavCashbox),
-    TallyTab("ওয়ালেট", TallyIcons.NavWallet),
+    TallyTab("টালিপে", TallyIcons.NavWallet),
     TallyTab("মেন্যু", TallyIcons.NavMenu),
 )
 
@@ -337,6 +351,10 @@ fun TallyField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
     minHeight: androidx.compose.ui.unit.Dp = 56.dp,
+    // Without these the amount, PIN and phone boxes all raised a full QWERTY
+    // keyboard, and the PIN was drawn in clear text on screen.
+    keyboardType: KeyboardType = KeyboardType.Text,
+    password: Boolean = false,
 ) {
     Row(
         modifier
@@ -367,6 +385,12 @@ fun TallyField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = singleLine,
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                visualTransformation = if (password) {
+                    PasswordVisualTransformation()
+                } else {
+                    VisualTransformation.None
+                },
                 textStyle = androidx.compose.ui.text.TextStyle(
                     fontSize = 15.sp,
                     color = TallyColors.TextPrimary,

@@ -19,17 +19,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.workbuddy.tallyclone.data.AppStore
 import com.workbuddy.tallyclone.data.CashboxRowItem
 import kotlinx.coroutines.launch
+
+/** What the eye toggle prints in place of a figure. */
+private const val MASK = "•••••"
 
 /**
  * ক্যাশবক্স tab - a cream summary card on top of the cash movements, all
@@ -41,9 +50,14 @@ fun CashboxScreen(
     onTabSelected: (Int) -> Unit,
     onRowClick: (String) -> Unit,
     onOpenReport: () -> Unit,
+    onReconcile: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val data = store.cashbox
+
+    // The eye. It used to be a drawn circle with no handler, so the one control
+    // for hiding money on screen did nothing while looking like it worked.
+    var hidden by remember { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -67,7 +81,10 @@ fun CashboxScreen(
                     todayOut = data?.todayOut ?: "০.০০",
                     receivable = data?.receivable ?: "০.০০",
                     payable = data?.payable ?: "০.০০",
+                    hidden = hidden,
+                    onToggleHidden = { hidden = !hidden },
                     onOpenReport = onOpenReport,
+                    onReconcile = onReconcile,
                 )
             }
         }
@@ -79,7 +96,7 @@ fun CashboxScreen(
                 store.loading && data == null -> LoadingBox()
                 data == null -> EmptyBox("ক্যাশবক্স ডাটা পাওয়া যায়নি")
                 else -> data.rows.forEach { row ->
-                    CashboxRowItemView(row) { onRowClick(row.key) }
+                    CashboxRowItemView(row, hidden) { onRowClick(row.key) }
                 }
             }
         }
@@ -100,7 +117,10 @@ private fun CashboxSummary(
     todayOut: String,
     receivable: String,
     payable: String,
+    hidden: Boolean,
+    onToggleHidden: () -> Unit,
     onOpenReport: () -> Unit,
+    onReconcile: () -> Unit,
 ) {
     Column(
         Modifier
@@ -115,9 +135,9 @@ private fun CashboxSummary(
                 .padding(top = 14.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BigStat(todaySale, "আজকের বেচা", TallyColors.ZeroRed, Modifier.weight(1f))
+            BigStat(mask(hidden, compactAmount(todaySale)), "আজকের বেচা", TallyColors.ZeroRed, Modifier.weight(1f))
             Box(Modifier.width(1.dp).height(52.dp).background(Color(0x33A98E5C)))
-            BigStat(currentCash, "বর্তমান ক্যাশ", TallyColors.ZeroGreen, Modifier.weight(1f))
+            BigStat(mask(hidden, compactAmount(currentCash)), "বর্তমান ক্যাশ", TallyColors.ZeroGreen, Modifier.weight(1f))
         }
 
         // --- white inner card: আজ পেলাম / আজ দিলাম + actions --------------
@@ -133,9 +153,15 @@ private fun CashboxSummary(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DotStat("আজ পেলাম", todayIn, TallyColors.RowGreenIcon, Modifier.weight(1f))
+                DotStat("আজ পেলাম", mask(hidden, compactAmount(todayIn)), TallyColors.RowGreenIcon, Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(20.dp).background(TallyColors.DividerGray))
-                DotStat("আজ দিলাম", todayOut, TallyColors.RowRedIcon, Modifier.weight(1f), alignEnd = true)
+                DotStat(
+                    "আজ দিলাম",
+                    mask(hidden, compactAmount(todayOut)),
+                    TallyColors.RowRedIcon,
+                    Modifier.weight(1f),
+                    alignEnd = true,
+                )
             }
 
             Spacer(Modifier.height(12.dp))
@@ -157,17 +183,27 @@ private fun CashboxSummary(
                     background = TallyColors.SoftPill,
                     textColor = TallyColors.TextPrimary,
                     icon = TallyIcons.Swap,
-                    onClick = {},
+                    onClick = onReconcile,
                 )
                 Spacer(Modifier.width(10.dp))
                 Box(
                     Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(TallyColors.SoftPill),
+                        .background(TallyColors.SoftPill)
+                        .clickable { onToggleHidden() }
+                        .semantics {
+                            contentDescription =
+                                if (hidden) "পরিমাণ দেখান" else "পরিমাণ লুকান"
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
-                    LineIcon(TallyIcons.Eye, TallyColors.TextBody, 20.dp, strokeWidth = 1.7f)
+                    LineIcon(
+                        TallyIcons.Eye,
+                        if (hidden) TallyColors.TextHint else TallyColors.TextBody,
+                        20.dp,
+                        strokeWidth = 1.7f,
+                    )
                 }
             }
         }
@@ -181,18 +217,31 @@ private fun CashboxSummary(
         ) {
             Text("বাকি আদায়", fontSize = 13.5.sp, color = TallyColors.TextBody, maxLines = 1)
             Spacer(Modifier.width(4.dp))
-            Text(receivable, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TallyColors.TextPrimary)
+            Text(
+                text = mask(hidden, compactAmount(receivable)),
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = TallyColors.TextPrimary,
+            )
             Spacer(Modifier.width(3.dp))
             Dot(TallyColors.RowGreenIcon)
             Spacer(Modifier.weight(1f))
             Text("পেমেন্ট দেয়া", fontSize = 13.5.sp, color = TallyColors.TextBody, maxLines = 1)
             Spacer(Modifier.width(4.dp))
-            Text(payable, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TallyColors.TextPrimary)
+            Text(
+                text = mask(hidden, compactAmount(payable)),
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = TallyColors.TextPrimary,
+            )
             Spacer(Modifier.width(3.dp))
             Dot(TallyColors.RowRedIcon)
         }
     }
 }
+
+/** The eye toggle's replacement text, or the figure when it is visible. */
+private fun mask(hidden: Boolean, display: String): String = if (hidden) MASK else display
 
 @Composable
 private fun BigStat(amount: String, label: String, color: Color, modifier: Modifier) {
@@ -240,7 +289,7 @@ private fun Dot(color: Color) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun CashboxRowItemView(row: CashboxRowItem, onClick: () -> Unit) {
+private fun CashboxRowItemView(row: CashboxRowItem, hidden: Boolean, onClick: () -> Unit) {
     val circle = if (row.income) TallyColors.RowGreenCircle else TallyColors.RowRedCircle
     val glyph = if (row.income) TallyColors.RowGreenIcon else TallyColors.RowRedIcon
     val amountColor = if (row.income) TallyColors.AmountGreen else TallyColors.AmountRed
@@ -272,7 +321,7 @@ private fun CashboxRowItemView(row: CashboxRowItem, onClick: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = row.amountDisplay,
+            text = mask(hidden, row.amountDisplay),
             fontSize = 14.5.sp,
             fontWeight = FontWeight.Bold,
             color = amountColor,

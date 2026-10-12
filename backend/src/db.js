@@ -11,8 +11,22 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const dns = require('dns');
 const mongoose = require('mongoose');
 
-const MONGODB_URI =
-  process.env.MONGODB_URI || 'mongodb+srv://user:password@cluster0.xxxxx.mongodb.net/tally';
+/**
+ * There is deliberately NO credential-bearing fallback here.
+ *
+ * A hard-coded `mongodb+srv://user:pass@cluster/…` default is committed to git
+ * and then silently used by every checkout, so a missing .env does not fail —
+ * it quietly points a developer's machine (or CI) at somebody else's cluster
+ * with the credentials in the source tree. Missing configuration must be loud.
+ *
+ * `connect()` below is what throws, so merely requiring this module (e.g. for
+ * the `mongoose` handle) stays safe.
+ */
+const MONGODB_URI = process.env.MONGODB_URI;
+
+const MISSING_URI_MESSAGE =
+  'MONGODB_URI is not set. Copy backend/.env.example to backend/.env and fill it ' +
+  'in, or export MONGODB_URI in the environment.';
 
 /**
  * On this machine Node's c-ares resolver is pointed at 127.0.0.1, which refuses
@@ -29,7 +43,7 @@ const dnsServers = (process.env.DNS_SERVERS || '')
   .map((s) => s.trim())
   .filter(Boolean);
 
-if (MONGODB_URI.startsWith('mongodb+srv://')) {
+if (MONGODB_URI && MONGODB_URI.startsWith('mongodb+srv://')) {
   try {
     dns.setServers(dnsServers.length ? dnsServers : DEFAULT_DNS);
   } catch (err) {
@@ -41,6 +55,7 @@ mongoose.set('strictQuery', true);
 mongoose.set('bufferCommands', false);
 
 async function connect() {
+  if (!MONGODB_URI) throw new Error(MISSING_URI_MESSAGE);
   if (mongoose.connection.readyState === 1) return mongoose.connection;
 
   await mongoose.connect(MONGODB_URI, {
@@ -53,4 +68,4 @@ async function connect() {
   return mongoose.connection;
 }
 
-module.exports = { connect, MONGODB_URI, mongoose };
+module.exports = { connect, MONGODB_URI, mongoose, MISSING_URI_MESSAGE };

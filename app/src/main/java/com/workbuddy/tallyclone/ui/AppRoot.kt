@@ -34,6 +34,9 @@ sealed interface TallyScreen {
     /** নতুন কাস্টমার/সাপ্লায়ার — [customer] is null when creating. */
     data class CustomerForm(val customer: CustomerItem?) : TallyScreen
 
+    /** "…কে টালিতে যোগ করা হয়েছে।" — shown after a customer is created. */
+    data class CustomerDone(val name: String, val opening: String) : TallyScreen
+
     /** ক্যাশ বেচা / ক্যাশ কেনা / খরচ / মালিক দিল / মালিক নিল */
     data class CashForm(
         val kind: String,
@@ -43,6 +46,9 @@ sealed interface TallyScreen {
 
     /** "লেনদেনটি রেকর্ড করা হয়েছে।" — shown after a cash entry lands. */
     data class CashDone(val receipt: CashEntryReceipt) : TallyScreen
+
+    /** ক্যাশবক্স মিলাই — count the drawer and compare it with the app. */
+    data object CashReconcile : TallyScreen
 
     /** সাইডবার মেনু রিপোর্ট স্ক্রিনসমূহ (বেচা কেনা, খরচ, বাকি, ক্যাশ হিসাব) */
     data object SalesPurchaseReport : TallyScreen
@@ -87,16 +93,23 @@ sealed interface TallyScreen {
  *
  * `null` is a real answer: 'refer' has no screen yet, and saying so explicitly
  * is better than an `else -> Unit` that silently swallows every future key.
+ *
+ * The keys are exactly the ones `getMenu()` ships. There used to be an
+ * `"owner_report"` branch as well, which no server has ever sent — a mapping
+ * that can never fire reads like coverage while providing none.
  */
 internal fun menuScreenFor(key: String): TallyScreen? = when (key) {
     "ledger" -> TallyScreen.SalesPurchaseReport
     "expense" -> TallyScreen.ExpenseReport
     "due" -> TallyScreen.DueReport
     "cash" -> TallyScreen.CashAccountReport(0)
-    "report" -> TallyScreen.CashAccountReport(1)
+    // The server's 'report' row is labelled মালিকের রিপোর্ট, so it opens the
+    // owner's report. It used to open the ক্যাশ রিপোর্ট tab, which is what the
+    // 'cash' row above is for — so tapping মালিকের রিপোর্ট landed on a screen
+    // with a different title and different numbers.
+    "report" -> TallyScreen.OwnerReport
     "settings" -> TallyScreen.Settings
     "notes" -> TallyScreen.BusinessNotes
-    "owner_report" -> TallyScreen.OwnerReport
     else -> null
 }
 
@@ -116,6 +129,16 @@ fun AppRoot() {
     var screen by remember { mutableStateOf<TallyScreen>(TallyScreen.Home) }
     var showMenu by remember { mutableStateOf(false) }
     var showRegister by remember { mutableStateOf(false) }
+
+    /**
+     * Where মালিকের রিপোর্ট returns to.
+     *
+     * It is reachable from two places with different parents — the drawer, whose
+     * parent is the home tab, and the ক্যাশ রিপোর্ট tab's মালিকের রিপোর্ট row. A
+     * fixed back target would strand one of them, so the parent is recorded when
+     * the screen is opened rather than guessed when it is left.
+     */
+    var ownerBack by remember { mutableStateOf<TallyScreen>(TallyScreen.Home) }
 
     /**
      * মাল্টি ব্যবসা. Held here rather than inside HomeScreen so the sheet stays
@@ -154,6 +177,7 @@ fun AppRoot() {
     LaunchedEffect(store.isLoggedIn) {
         if (store.isLoggedIn) {
             screen = TallyScreen.Home
+            ownerBack = TallyScreen.Home
             showMenu = false
             showBusinesses = false
             store.bootstrap()
@@ -174,6 +198,10 @@ fun AppRoot() {
             is TallyScreen.CashAccountReport ->
                 store.refreshCashReport(if (target.initialTab == 0) "day" else "month", null)
             TallyScreen.OwnerReport -> store.refreshOwnerReport()
+            // ক্যাশবক্স মিলাই compares the counted drawer with the app's number,
+            // so it has to be reading a fresh one — a stale box would report a
+            // shortfall the user has already resolved.
+            TallyScreen.CashReconcile -> store.refreshCashbox()
             else -> Unit
         }
     }
@@ -216,10 +244,12 @@ fun AppRoot() {
             screen == TallyScreen.Pin || screen == TallyScreen.PhoneChange ->
                 screen = TallyScreen.Settings
             screen == TallyScreen.OwnerReport ->
-                screen = TallyScreen.CashAccountReport(1)
+                screen = ownerBack
             // The confirmation belongs to the ক্যাশবক্স tab, which is where the
             // entry was started; the generic fallback would drop you on home.
             screen is TallyScreen.CashDone -> screen = TallyScreen.Cashbox
+            screen == TallyScreen.CashReconcile -> screen = TallyScreen.Cashbox
+            screen is TallyScreen.CustomerDone -> screen = TallyScreen.Home
             else -> screen = TallyScreen.Home
         }
     }
@@ -280,6 +310,7 @@ fun AppRoot() {
                 // Tab 0 is literally "ক্যাশবাক্স রিপোর্ট" — this screen *is* the
                 // cashbox dashboard, so that is where its রিপোর্ট pill goes.
                 onOpenReport = { screen = TallyScreen.CashAccountReport(0) },
+                onReconcile = { screen = TallyScreen.CashReconcile },
             )
 
             TallyScreen.Wallet -> WalletScreen(store = store, onTabSelected = onTabSelected)
@@ -298,6 +329,19 @@ fun AppRoot() {
                 store = store,
                 customer = current.customer,
                 onBack = { screen = TallyScreen.Home },
+                // A new customer with a পূর্বের বাকি (জের) also writes that
+                // opening entry, so the confirmation is a separate screen that
+                // can report both facts instead of a silent pop to home.
+                onCreated = { name, opening -> screen = TallyScreen.CustomerDone(name, opening) },
+            )
+
+            is TallyScreen.CustomerDone -> CustomerAddedScreen(
+                name = current.name,
+                opening = current.opening,
+                onDone = {
+                    screen = TallyScreen.Home
+                    scope.launch { store.refreshCustomers() }
+                },
             )
 
             is TallyScreen.CashForm -> CashSellScreen(
@@ -320,6 +364,12 @@ fun AppRoot() {
                 onBack = { screen = TallyScreen.Cashbox },
             )
 
+            TallyScreen.CashReconcile -> CashReconcileScreen(
+                store = store,
+                onBack = { screen = TallyScreen.Cashbox },
+                onOpenReport = { screen = TallyScreen.CashAccountReport(1) },
+            )
+
             TallyScreen.SalesPurchaseReport -> SalesPurchaseReportScreen(
                 store = store,
                 onBack = { screen = TallyScreen.Home },
@@ -339,7 +389,13 @@ fun AppRoot() {
                 store = store,
                 initialTab = current.initialTab,
                 onBack = { screen = TallyScreen.Home },
-                onOpenOwnerReport = { screen = TallyScreen.OwnerReport },
+                onOpenOwnerReport = {
+                    // Remembered, so back from the owner's report returns to the
+                    // ক্যাশ রিপোর্ট tab the row was tapped on.
+                    ownerBack = TallyScreen.CashAccountReport(1)
+                    screen = TallyScreen.OwnerReport
+                },
+                onReconcile = { screen = TallyScreen.CashReconcile },
                 onLoadPeriod = { tab, key ->
                     scope.launch {
                         store.refreshCashReport(if (tab == 0) "day" else "month", key)
@@ -426,7 +482,7 @@ fun AppRoot() {
 
             TallyScreen.OwnerReport -> OwnerReportScreen(
                 report = store.ownerReport,
-                onBack = { screen = TallyScreen.Home },
+                onBack = { screen = ownerBack },
                 onLoadPeriod = { key -> scope.launch { store.refreshOwnerReport(key) } },
             )
         }
@@ -447,6 +503,9 @@ fun AppRoot() {
                 onItemClick = { item ->
                     showMenu = false
                     menuScreenFor(item.key)?.let { target ->
+                        // The drawer's parent is the home tab, so that is where
+                        // মালিকের রিপোর্ট goes back to when opened from here.
+                        if (target == TallyScreen.OwnerReport) ownerBack = TallyScreen.Home
                         screen = target
                         // সেটিংস is the one drawer destination whose data is not
                         // already in a bootstrap slice, so it is fetched on the

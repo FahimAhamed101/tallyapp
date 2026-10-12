@@ -126,11 +126,15 @@ class StockScreenRenderTest {
         renderList(AppStore())
 
         compose.onNodeWithText("স্টক হিসাব").assertIsDisplayed()
-        // The summary card must not be a blank rectangle while it waits.
-        compose.onNodeWithText("পণ্য ০টি").assertIsDisplayed()
-        compose.onNodeWithText("স্টকের মূল্য ৳০.০০").assertIsDisplayed()
+        // The waiting state is a real box, not a blank rectangle.
         compose.onNodeWithText("লোড হচ্ছে…").assertIsDisplayed()
-        compose.onNodeWithText("+ নতুন পণ্য").assertHasClickAction()
+        compose.onNodeWithText("নতুন প্রোডাক্ট").assertHasClickAction()
+
+        // The ৳ total and the খোঁজ box belong to a loaded shelf: with nothing
+        // loaded there is no total to report, and a "মোট স্টক মূল্য ৳০.০০"
+        // header would state a figure the user never asked for.
+        compose.onNodeWithText("মোট স্টক মূল্য").assertDoesNotExist()
+        compose.onNodeWithText("খোঁজ").assertDoesNotExist()
     }
 
     @Test
@@ -142,7 +146,7 @@ class StockScreenRenderTest {
 
         renderList(store)
 
-        compose.onNodeWithText("এখনো কোনো পণ্য যোগ করা হয়নি").assertIsDisplayed()
+        compose.onNodeWithText("প্রোডাক্ট যোগ করে স্টকের হিসাব রাখুন।").assertIsDisplayed()
     }
 
     @Test
@@ -157,7 +161,8 @@ class StockScreenRenderTest {
             )
         }
 
-        compose.onNodeWithText("+ নতুন পণ্য").performClick()
+        // The "+" is an icon on this button, so the text node is just the label.
+        compose.onNodeWithText("নতুন প্রোডাক্ট").performClick()
         compose.waitForIdle()
 
         assert(added == 1) { "the add button did not reach onAddItem" }
@@ -169,8 +174,8 @@ class StockScreenRenderTest {
     fun theCreateFormRendersEmptyAndCannotSubmit() {
         compose.setContent { StockFormScreen(store = AppStore(), item = null, onBack = {}) }
 
-        compose.onNodeWithText("নতুন পণ্য").assertIsDisplayed()
-        compose.onNodeWithText("পণ্যের নাম").assertIsDisplayed()
+        compose.onNodeWithText("নতুন প্রোডাক্ট").assertIsDisplayed()
+        compose.onNodeWithText("প্রোডাক্ট এর নাম").assertIsDisplayed()
         compose.onNodeWithText("ক্রয় মূল্য").assertIsDisplayed()
         compose.onNodeWithText("বিক্রয় মূল্য").assertIsDisplayed()
         compose.onNodeWithText("প্রারম্ভিক স্টক").assertIsDisplayed()
@@ -191,11 +196,11 @@ class StockScreenRenderTest {
             StockFormScreen(store = AppStore(), item = detailFixture().item, onBack = {})
         }
 
-        compose.onNodeWithText("পণ্য সম্পাদনা").assertIsDisplayed()
+        compose.onNodeWithText("প্রোডাক্ট সম্পাদনা").assertIsDisplayed()
         // Enabled proves the form actually read the item's name rather than
         // starting blank — the placeholder would be showing otherwise.
         compose.onNodeWithText("নিশ্চিত").assertIsEnabled()
-        compose.onNodeWithText("পণ্যের নাম").assertDoesNotExist()
+        compose.onNodeWithText("প্রোডাক্ট এর নাম").assertDoesNotExist()
     }
 
     // ---- the detail -------------------------------------------------------

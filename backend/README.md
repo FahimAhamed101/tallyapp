@@ -75,19 +75,28 @@ source file, not the process CWD.
 
 ## Configuration
 
-`backend/.env`:
+`backend/.env` — copy the checked-in template and fill it in:
+
+```bash
+cp backend/.env.example backend/.env
+```
 
 ```
-MONGODB_URI=mongodb+srv://user:password@cluster0.xxxxx.mongodb.net/tally
+MONGODB_URI=mongodb+srv://<user>:<password>@cluster0.xxxxx.mongodb.net/tally
 PORT=4000
 
-CLOUDINARY_CLOUD_NAME=REDACTED-CLOUDINARY-CLOUD
-CLOUDINARY_API_KEY=REDACTED-CLOUDINARY-KEY
-CLOUDINARY_API_SECRET=REDACTED-CLOUDINARY-SECRET
+CLOUDINARY_CLOUD_NAME=<cloud name>
+CLOUDINARY_API_KEY=<api key>
+CLOUDINARY_API_SECRET=<api secret>
 CLOUDINARY_FOLDER=tallykhata
 
 AUTH_TOKEN_TTL_DAYS=90
 ```
+
+**Real values never belong in this file.** `.env` is gitignored;
+[`.env.example`](.env.example) is the tracked template and holds names only.
+`src/db.js` has no credential-bearing default either — with `MONGODB_URI`
+unset it refuses to connect rather than falling back to a hard-coded cluster.
 
 Optional:
 
@@ -102,7 +111,7 @@ On this machine Node's c-ares resolver reports `127.0.0.1`, which refuses SRV
 queries, so `mongodb+srv://` fails with:
 
 ```
-querySrv ECONNREFUSED _mongodb._tcp.cluster0.xxxxx.mongodb.net
+querySrv ECONNREFUSED _mongodb._tcp.<cluster>.mongodb.net
 ```
 
 …even though the OS resolver handles the record fine (`nslookup -type=SRV` works).

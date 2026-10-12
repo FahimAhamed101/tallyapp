@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,56 +87,78 @@ fun BusinessSheet(
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                .background(Color.White),
+                .fillMaxWidth(),
         ) {
-            SheetHeader(label = label, onSettings = { managing = store.activeBusiness })
-            Hairline()
+            // The reference floats a white ✕ above the sheet. The scrim already
+            // dismisses on tap, but a visible way out is what makes a sheet read
+            // as closable rather than as a dead end.
+            Box(
+                Modifier
+                    .align(Alignment.End)
+                    .padding(end = 16.dp, bottom = 12.dp)
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .clickable(enabled = !busy) { onDismiss() }
+                    .semantics { contentDescription = "বন্ধ করুন" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("✕", fontSize = 18.sp, color = TallyColors.TextPrimary)
+            }
 
             Column(
                 Modifier
-                    .heightIn(max = 330.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                    .background(Color.White),
             ) {
-                if (store.businesses.isEmpty()) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 28.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("ব্যবসা লোড হচ্ছে…", fontSize = 14.sp, color = TallyColors.TextHint)
+                SheetHeader(label = label, onSettings = { managing = store.activeBusiness })
+                Hairline()
+
+                Column(
+                    Modifier
+                        .heightIn(max = 330.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    if (store.businesses.isEmpty()) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 28.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("ব্যবসা লোড হচ্ছে…", fontSize = 14.sp, color = TallyColors.TextHint)
+                        }
+                    }
+                    store.businesses.forEach { business ->
+                        BusinessRow(
+                            business = business,
+                            active = business.id == store.activeBusinessId,
+                            enabled = !busy,
+                            onClick = {
+                                if (busy || business.id == store.activeBusinessId) return@BusinessRow
+                                busy = true
+                                scope.launch {
+                                    store.switchBusiness(business.id)
+                                    busy = false
+                                    onDismiss()
+                                }
+                            },
+                            onLongClick = { managing = business },
+                        )
+                        Hairline()
                     }
                 }
-                store.businesses.forEach { business ->
-                    BusinessRow(
-                        business = business,
-                        active = business.id == store.activeBusinessId,
-                        enabled = !busy,
-                        onClick = {
-                            if (busy || business.id == store.activeBusinessId) return@BusinessRow
-                            busy = true
-                            scope.launch {
-                                store.switchBusiness(business.id)
-                                busy = false
-                                onDismiss()
-                            }
-                        },
-                        onLongClick = { managing = business },
-                    )
-                    Hairline()
-                }
+
+                AddBusinessButton(
+                    enabled = store.canAddBusiness && !busy,
+                    atCap = !store.canAddBusiness,
+                    max = store.maxBusinesses,
+                    onClick = { prompt = Prompt.Create },
+                )
+
+                Spacer(Modifier.navigationBarsPadding())
             }
-
-            AddBusinessButton(
-                enabled = store.canAddBusiness && !busy,
-                atCap = !store.canAddBusiness,
-                max = store.maxBusinesses,
-                onClick = { prompt = Prompt.Create },
-            )
-
-            Spacer(Modifier.navigationBarsPadding())
         }
     }
 

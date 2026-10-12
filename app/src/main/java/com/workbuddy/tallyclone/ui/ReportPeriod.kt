@@ -40,6 +40,21 @@ internal class ReportPeriodState {
     /** "০৪ অক্টোবর" or "অক্টোবর ২০২৬" — the middle of the bar. */
     val dateLabel: String get() = if (isDay) dayLabel(anchor) else monthLabel(anchor)
 
+    /**
+     * False once the anchor has reached today.
+     *
+     * There is no report for a period that has not happened, so the › arrow is
+     * greyed out at the edge rather than paging into empty future days and
+     * months. The server sends the same answer as `canNext` for its own
+     * payloads; this is the client-side equivalent for the locally-paged ones.
+     */
+    val canNext: Boolean
+        get() = if (isDay) {
+            anchor.isBefore(LocalDate.now())
+        } else {
+            YearMonth.from(anchor).isBefore(YearMonth.now())
+        }
+
     /** Move the anchor one day or one month back (`delta < 0`) or forward. */
     fun shift(delta: Int) {
         anchor = if (isDay) anchor.plusDays(delta.toLong()) else anchor.plusMonths(delta.toLong())
@@ -97,3 +112,25 @@ internal fun inSelectedPeriod(raw: String, state: ReportPeriodState): Boolean {
         YearMonth.from(day) == YearMonth.from(state.anchor)
     }
 }
+
+/**
+ * The time of day from an API date, the way the খরচ list shows it: "০৩:৩৬ AM".
+ *
+ * The expense rows lead with *when* the money went out rather than which day,
+ * because a day's expenses are read together and the order within the day is
+ * the useful part. Null when the date cannot be read — including the bare
+ * `YYYY-MM-DD` the forms post, which carries no time at all — so the caller
+ * falls back to the server's own display string instead of inventing midnight.
+ */
+internal fun timeLabel(raw: String): String? = runCatching {
+    val s = raw.trim()
+    val t = if (s.endsWith("Z")) {
+        Instant.parse(s).atZone(ZoneId.systemDefault())
+    } else {
+        OffsetDateTime.parse(s).atZoneSameInstant(ZoneId.systemDefault())
+    }
+    val hour12 = if (t.hour % 12 == 0) 12 else t.hour % 12
+    val hh = hour12.toString().padStart(2, '0')
+    val mm = t.minute.toString().padStart(2, '0')
+    toBengaliDigits("$hh:$mm") + if (t.hour < 12) " AM" else " PM"
+}.getOrNull()

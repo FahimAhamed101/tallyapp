@@ -50,7 +50,7 @@ class CashReportRenderTest {
               "period":"day","periodKey":"2026-10-12","periodLabel":"১২ অক্টোবর",
               "canPrev":true,"canNext":false,
               "rows":[
-                {"key":"opening","label":"দিনের শুরুরে ক্যাশ","tone":"in","amount":{"raw":1490,"display":"১,৪৯০.০০"}},
+                {"key":"opening","label":"দিনের শুরুতে ক্যাশ","tone":"in","amount":{"raw":1490,"display":"১,৪৯০.০০"}},
                 {"key":"cash_sale","label":"ক্যাশ বেচা","tone":"in","amount":{"raw":11080,"display":"১১,০৮০.০০"}},
                 {"key":"received","label":"বাকি আদায়","tone":"in","amount":{"raw":0,"display":"০.০০"}},
                 {"key":"owner_in","label":"মালিক দিল","tone":"in","amount":{"raw":57788,"display":"৫৭,৭৮৮.০০"}},
@@ -79,7 +79,7 @@ class CashReportRenderTest {
               "period":"month","periodKey":"2026-10","periodLabel":"অক্টোবর",
               "canPrev":true,"canNext":false,
               "rows":[
-                {"key":"opening","label":"মাসের শুরুরে ক্যাশ","tone":"in","amount":{"raw":0,"display":"০.০০"}},
+                {"key":"opening","label":"মাসের শুরুতে ক্যাশ","tone":"in","amount":{"raw":0,"display":"০.০০"}},
                 {"key":"cash_sale","label":"ক্যাশ বেচা","tone":"in","amount":{"raw":800,"display":"৮০০.০০"}},
                 {"key":"received","label":"বাকি আদায়","tone":"in","amount":{"raw":0,"display":"০.০০"}},
                 {"key":"cash_purchase","label":"ক্যাশ কেনা","tone":"out","amount":{"raw":700,"display":"৭০০.০০"}},
@@ -134,7 +134,7 @@ class CashReportRenderTest {
 
         // The opening row is the one a hard-coded screen cannot fake: it depends
         // on every movement before this day.
-        compose.onNodeWithText("দিনের শুরুরে ক্যাশ").assertIsDisplayed()
+        compose.onNodeWithText("দিনের শুরুতে ক্যাশ").assertIsDisplayed()
         compose.onNodeWithText("১,৪৯০.০০").assertIsDisplayed()
         compose.onNodeWithText("১১,০৮০.০০").assertIsDisplayed()
         compose.onNodeWithText("৫৭,৭৮৮.০০").assertIsDisplayed()
@@ -166,7 +166,7 @@ class CashReportRenderTest {
             CashAccountReportScreen(store = store, initialTab = 1, onBack = {})
         }
 
-        compose.onNodeWithText("মাসের শুরুরে ক্যাশ").assertIsDisplayed()
+        compose.onNodeWithText("মাসের শুরুতে ক্যাশ").assertIsDisplayed()
         compose.onNodeWithText("মালিকের ব্যালেন্স").assertIsDisplayed()
         compose.onNodeWithText("২,৫০০.০০").assertIsDisplayed()
         compose.onNodeWithText("২,০০০.০০").assertIsDisplayed()

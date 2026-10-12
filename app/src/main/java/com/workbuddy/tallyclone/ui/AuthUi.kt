@@ -71,11 +71,14 @@ fun AuthScaffold(
 
                 if (onBack != null) {
                     Box(
-                        Modifier.size(44.dp).clickable { onBack() },
+                        Modifier
+                            .size(44.dp)
+                            .clickable { onBack() }
+                            .backSemantics(),
                         contentAlignment = Alignment.Center,
                     ) {
                         LineIcon(
-                            TallyIcons.ChevronLeft,
+                            TallyIcons.ArrowLeft,
                             TallyColors.TextPrimary,
                             24.dp,
                             strokeWidth = 2.2f,

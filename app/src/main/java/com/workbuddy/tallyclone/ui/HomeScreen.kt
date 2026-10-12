@@ -125,8 +125,10 @@ fun HomeScreen(
         ErrorBanner(store) { scope.launch { store.refreshHome() } }
 
         BalanceRow(
-            receivable = summary?.receivableDisplay ?: "০.০০",
-            payable = summary?.payableDisplay ?: "০.০০",
+            // The headline figures drop their ".০০"; the rows below keep it, so
+            // the summary reads as a headline and the ledger as a ledger.
+            receivable = compactAmount(summary?.receivableDisplay ?: "০.০০"),
+            payable = compactAmount(summary?.payableDisplay ?: "০.০০"),
         )
         SearchRow()
         ListHeaderRow(summary?.customerLabel ?: "", isEmpty = store.customers.isEmpty())
@@ -148,7 +150,13 @@ fun HomeScreen(
                             onClick = { onCustomerClick(customer) },
                             onLongClick = { onEditCustomer(customer) },
                         )
-                        if (index == 0) CalloutCard(customer.name)
+                        // "হিসাব শুরু করুন" is a prompt for a customer you have not
+                        // traded with yet. It used to sit under the first row
+                        // forever — including once a balance existed, which is
+                        // exactly when the advice has stopped being true.
+                        if (index == 0 && customer.amountTone == "zero") {
+                            CalloutCard(customer.name)
+                        }
                     }
                     Spacer(Modifier.height(76.dp))
                 }
@@ -466,7 +474,7 @@ private fun CalloutCard(name: String) {
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                text = "$name-এর সাথে লেনদেন এড়িয়ে করতে টাপ করুন।",
+                text = "$name-এর সাথে লেনদেন এন্ট্রি করতে ট্যাপ করুন।",
                 fontSize = 13.sp,
                 color = TallyColors.TextSecondary,
                 lineHeight = 19.sp,

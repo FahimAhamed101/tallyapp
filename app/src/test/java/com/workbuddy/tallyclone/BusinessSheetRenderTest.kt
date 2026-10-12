@@ -2,7 +2,9 @@ package com.workbuddy.tallyclone
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.workbuddy.tallyclone.data.ApiClient
 import com.workbuddy.tallyclone.data.ApiException
@@ -72,8 +74,9 @@ class BusinessSheetRenderTest {
         compose.onNodeWithText("ব্যবসা সমূহ (০/৫)").assertIsDisplayed()
         // The empty state, so the sheet is never a blank white rectangle.
         compose.onNodeWithText("ব্যবসা লোড হচ্ছে…").assertIsDisplayed()
-        // The action the whole feature exists for.
-        compose.onNodeWithText("+ নতুন ব্যবসা").assertIsDisplayed()
+        // The action the whole feature exists for. The "+" is drawn as an icon,
+        // so the text node is just the label.
+        compose.onNodeWithText("নতুন ব্যবসা").assertIsDisplayed()
         // The সেটিংস affordance in the header.
         compose.onNodeWithText("সেটিংস").assertIsDisplayed()
     }
@@ -89,6 +92,25 @@ class BusinessSheetRenderTest {
         // No crash and a real composition is the assertion here; the scrim has no
         // text node to target, so this documents that the callback is wired.
         assert(!dismissed) { "dismiss fired without a tap" }
+    }
+
+    /**
+     * The white ✕ floating above the sheet. The scrim already dismissed on tap,
+     * but a sheet with no visible way out reads as a dead end — and a ✕ that is
+     * drawn but not wired is the exact defect this codebase keeps producing, so
+     * the assertion is that tapping it actually reaches `onDismiss`.
+     */
+    @Test
+    fun theFloatingCloseButtonDismisses() {
+        var dismissed = false
+        compose.setContent {
+            BusinessSheet(store = AppStore(), onDismiss = { dismissed = true })
+        }
+
+        compose.onNodeWithContentDescription("বন্ধ করুন").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+
+        assert(dismissed) { "the ✕ did not reach onDismiss" }
     }
 
     /**
