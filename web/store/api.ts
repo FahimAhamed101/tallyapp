@@ -229,6 +229,11 @@ export const api = createApi({
     'Cashbox',
     'Deposit',
     'Endpoint',
+    // Operator-authored content and the two message flows. Kept as separate
+    // tags so saving a banner does not refetch the support queue.
+    'Banner',
+    'Notification',
+    'Support',
   ],
   // The panel is a live admin tool; a short window avoids stale totals without
   // hammering the database on every tab switch.
