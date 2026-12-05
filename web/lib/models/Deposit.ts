@@ -32,6 +32,24 @@ const DepositSchema = new Schema(
       default: 'pending',
       index: true,
     },
+    /**
+     * What the money is for.
+     *
+     * `wallet` credits the সুদমুক্ত সঞ্চয় balance, as it always has.
+     * `subscription` grants the ad-free plan in `planId` instead — the same
+     * bKash-then-admin-approves flow, but the payout is an entitlement rather
+     * than a balance. Reusing this queue is deliberate: it already has the
+     * sender/trx audit trail and the claim-once approval, and a second parallel
+     * queue would be a second place to forget to check.
+     */
+    purpose: {
+      type: String,
+      enum: ['wallet', 'subscription'],
+      default: 'wallet',
+      index: true,
+    },
+    /** Which ad-free plan a `subscription` request is buying. */
+    planId: { type: String, default: '' },
     /** Admin's note — the rejection reason, or a reference for a manual match. */
     note: { type: String, default: '', trim: true },
     reviewedBy: { type: Types.ObjectId, ref: 'User', default: null },

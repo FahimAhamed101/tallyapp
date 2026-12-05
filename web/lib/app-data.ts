@@ -45,6 +45,22 @@ export interface ProfileView {
   smsRemaining: number;
   smsLabel: string;
   appVersion: string;
+  /**
+   * ISO timestamp when the paid ad-free period ends, or null if the account has
+   * never subscribed.
+   *
+   * This is the only field that grants an entitlement. `goldPlanName` and
+   * `goldTrialDays` are display copy — a trial counter must never be used to
+   * decide whether to show ads, because it cannot be checked without knowing
+   * when it started.
+   */
+  subscriptionExpiresAt: string | null;
+  /** True once the আজীবন plan has been bought; overrides any expiry. */
+  lifetimeAdFree: boolean;
+  /** `monthly` / `quarterly` / `lifetime`, or '' when never subscribed. */
+  subscriptionPlan: string;
+  /** The expiry check, done once on the server so the client cannot get it wrong. */
+  isSubscribed: boolean;
 }
 
 interface UserLike {
@@ -82,6 +98,16 @@ export async function getProfile(user: UserLike): Promise<ProfileView> {
     smsRemaining: doc.smsRemaining,
     smsLabel: `টালি-মেসেজ অবশিষ্ট: ${toBn(doc.smsRemaining)}`,
     appVersion: doc.appVersion,
+    subscriptionExpiresAt: doc.subscriptionExpiresAt
+      ? doc.subscriptionExpiresAt.toISOString()
+      : null,
+    lifetimeAdFree: !!doc.lifetimeAdFree,
+    subscriptionPlan: doc.subscriptionPlan || '',
+    // Lifetime wins outright: a bought-forever account must stay ad-free even
+    // after any earlier dated period has run out.
+    isSubscribed:
+      !!doc.lifetimeAdFree ||
+      (!!doc.subscriptionExpiresAt && doc.subscriptionExpiresAt.getTime() > Date.now()),
   };
 }
 
@@ -97,6 +123,12 @@ export interface DepositView {
   note: string;
   createdAt: Date;
   reviewedAt: Date | null;
+  /**
+   * What approving this row does: credit the wallet, or grant the ad-free plan
+   * in `planId`. The admin queue shows it so "২০ টাকা" is not ambiguous.
+   */
+  purpose: 'wallet' | 'subscription';
+  planId: string;
 }
 
 /** One deposit row, formatted the way both the app and the panel show it. */
@@ -114,6 +146,11 @@ export function depositView(doc: DepositDoc & { _id: unknown }): DepositView {
     note: doc.note || '',
     createdAt: doc.createdAt as Date,
     reviewedAt: (doc.reviewedAt as Date | null) ?? null,
+    // Without these the admin queue cannot tell a wallet top-up from a payment
+    // for an ad-free plan, and approving "২০ টাকা" would look identical either
+    // way — one credits a balance, the other is what stops the ads.
+    purpose: (doc.purpose || 'wallet') as 'wallet' | 'subscription',
+    planId: doc.planId || '',
   };
 }
 

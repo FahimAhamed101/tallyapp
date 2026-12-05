@@ -291,3 +291,48 @@ export async function replyToSupport(
 
   return { ok: true, ticketId: String(ticket._id), messageId: String(reply._id) };
 }
+
+/**
+ * Answers every still-open ticket with the same text.
+ *
+ * A queue of sixteen identical "when will this be fixed?" tickets is one
+ * decision, not sixteen — but each reply still has to become its own inbox
+ * message, because the user reads it in their own inbox and each ticket must
+ * leave the queue on its own. So this loops over [replyToSupport] rather than
+ * writing its own inserts: the badge refresh, the `answered` flag and the
+ * `inReplyTo` audit trail then behave exactly as they do for a single reply. A
+ * bulk path with its own bookkeeping is how a queue ends up half-answered.
+ *
+ * `answered` is the queue's own definition of "still open", so the filter here
+ * is deliberately the same one the dashboard's pending list uses.
+ *
+ * Returns the count and the ids that failed, so the caller can report a partial
+ * success instead of claiming everything went out.
+ */
+export async function replyToAllSupport(
+  body: string,
+  sentBy: string,
+): Promise<{ ok: true; sent: number; failed: string[] }> {
+  await dbConnect();
+
+  const open = await Message.find({ direction: 'user', answered: { $ne: true } })
+    .select('_id')
+    .lean();
+
+  const failed: string[] = [];
+  let sent = 0;
+
+  for (const row of open) {
+    const id = String((row as { _id: unknown })._id);
+    try {
+      await replyToSupport(id, body, sentBy);
+      sent += 1;
+    } catch {
+      // One bad row must not abort the rest — the remaining users are still
+      // waiting, and the failures are reported back by id.
+      failed.push(id);
+    }
+  }
+
+  return { ok: true, sent, failed };
+}

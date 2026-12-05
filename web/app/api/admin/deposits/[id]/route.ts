@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import Deposit from '@/lib/models/Deposit';
 import Wallet from '@/lib/models/Wallet';
+import Profile from '@/lib/models/Profile';
 import { badRequest, conflict, handler, isObjectId, notFound, readJson } from '@/lib/api-helpers';
 import { requireAdmin } from '@/lib/auth';
 import { depositView, getWallet } from '@/lib/app-data';
+import { expiryFor, planById } from '@/lib/plans';
 
 /**
  * POST /api/admin/deposits/:id  { action: 'approve' | 'reject', note?, amount? }
@@ -84,6 +86,57 @@ export const POST = handler(
       // Either it never existed or somebody already dealt with it. Both mean
       // "do not credit again".
       throw conflict('এই রিকোয়েস্ট আগেই নিষ্পত্তি হয়ে গেছে');
+    }
+
+    /*
+     * A subscription request is not money for the wallet.
+     *
+     * Approving it grants the ad-free plan that was paid for; crediting the
+     * balance instead would take the payment and leave the ads running — the one
+     * failure this flow must not have. The row has already been claimed above,
+     * so the grant happens at most once, exactly like the wallet credit.
+     */
+    if (claimed.purpose === 'subscription') {
+      const plan = planById(claimed.planId);
+
+      // Anything that goes wrong here has to put the row back to pending, or the
+      // admin is left with an approved request that granted nothing.
+      const release = () =>
+        Deposit.updateOne(
+          { _id: claimed._id },
+          { $set: { status: 'pending', reviewedBy: null, reviewedAt: null, creditedAt: null } },
+        );
+
+      if (!plan) {
+        await release();
+        throw badRequest('অজানা প্ল্যান — রিকোয়েস্টটি অনুমোদন করা যায়নি');
+      }
+
+      const profile = await Profile.findOne({ owner: claimed.owner });
+      if (!profile) {
+        await release();
+        throw notFound('প্রোফাইল পাওয়া যায়নি');
+      }
+
+      if (plan.days === null) {
+        // আজীবন is a boolean, not a date set to 2099 — a sentinel expiry is the
+        // kind of thing that quietly runs out.
+        profile.lifetimeAdFree = true;
+        profile.subscriptionExpiresAt = null;
+      } else {
+        // Extends from the later of now and the current expiry, so paying early
+        // never burns days already bought.
+        profile.subscriptionExpiresAt = expiryFor(plan, profile.subscriptionExpiresAt ?? null);
+      }
+      profile.subscriptionPlan = plan.id;
+      profile.subscriptionProduct = `manual:${plan.id}`;
+      await profile.save();
+
+      return NextResponse.json({
+        ok: true,
+        deposit: depositView(claimed as never),
+        granted: plan.id,
+      });
     }
 
     try {

@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import Transaction from '@/lib/models/Transaction';
-import '@/lib/models/Customer';
+import Customer from '@/lib/models/Customer';
 import { badRequest, handler, notFound, parseAmount, readJson } from '@/lib/api-helpers';
 import { requireAuth } from '@/lib/auth';
 import { resolveScope, scopeFilter } from '@/lib/business';
 import { entryView } from '@/lib/app-data';
+import { balanceFor, customerView } from '@/lib/ledger';
 import { effectiveMethod, type RouteContext } from '@/lib/route-utils';
 
 /**
@@ -100,4 +101,43 @@ export const POST = handler(async (req: NextRequest, ctx: Ctx) => {
     { error: 'NOT_FOUND', message: `No route for POST ${req.nextUrl.pathname}` },
     { status: 404 },
   );
+});
+
+/**
+ * DELETE /api/transactions/:id  -> remove one ledger entry
+ *
+ * The mirror of `PATCH` above, and the reason it exists: correcting a mistyped
+ * entry covers a wrong amount or date, but not an entry that should never have
+ * been written at all. Without this the only cure was a second, cancelling
+ * entry — the very thing PATCH was added to stop.
+ *
+ * Scoped exactly like the read and the patch, so a customer in one book can
+ * never be reached through another's id.
+ *
+ * The owning customer's balance is derived from the entries rather than stored,
+ * so removing the row is the whole fix; it is returned anyway so the caller can
+ * repaint পাবো/দেবো without a second round trip.
+ */
+export const DELETE = handler(async (req: NextRequest, ctx: Ctx) => {
+  const { user } = await requireAuth(req);
+  const { scope } = await resolveScope(req, user);
+
+  const doc = await Transaction.findOne({
+    ...scopeFilter(scope),
+    _id: ctx.params.id,
+  }).catch(() => null);
+  if (!doc) throw notFound('লেনদেনটি পাওয়া যায়নি');
+
+  const owner = doc.owner;
+  const customerId = doc.customer;
+  await doc.deleteOne();
+
+  const customer = await Customer.findById(customerId).catch(() => null);
+  const balance = await balanceFor(owner, customerId);
+
+  return NextResponse.json({
+    ok: true,
+    deletedId: ctx.params.id,
+    customer: customer ? customerView(customer, balance) : null,
+  });
 });
