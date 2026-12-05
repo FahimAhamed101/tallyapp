@@ -320,7 +320,7 @@ private fun BusinessRow(
                     Modifier
                         .size(22.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF108A00)),
+                        .background(TallyColors.Primary),
                     contentAlignment = Alignment.Center,
                 ) {
                     LineIcon(TallyIcons.Check, Color.White, 14.dp, strokeWidth = 2.4f)
@@ -361,8 +361,8 @@ private fun AddBusinessButton(
     onClick: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        val border = if (enabled) Color(0xFFBA1A1A) else TallyColors.FieldBorder
-        val text = if (enabled) Color(0xFFBA1A1A) else TallyColors.MutedText
+        val border = if (enabled) TallyColors.Primary else TallyColors.FieldBorder
+        val text = if (enabled) TallyColors.Primary else TallyColors.MutedText
         Row(
             Modifier
                 .fillMaxWidth()
@@ -437,7 +437,7 @@ private fun ActionSheet(
             SheetAction("নাম পরিবর্তন", TallyColors.TextPrimary, onRename)
             Hairline()
             if (canDelete) {
-                SheetAction("ব্যবসা মুছে ফেলুন", TallyColors.CtaRed, onDelete)
+                SheetAction("ব্যবসা মুছে ফেলুন", TallyColors.Primary, onDelete)
                 Hairline()
             }
             SheetAction("বাতিল", TallyColors.TextSecondary, onDismiss)
@@ -514,7 +514,7 @@ private fun NamePrompt(
                 Spacer(Modifier.width(8.dp))
                 PillButton(
                     label = confirmLabel,
-                    background = TallyColors.CtaRed,
+                    background = TallyColors.Primary,
                     textColor = Color.White,
                     onClick = { if (value.isNotBlank()) onConfirm(value.trim()) },
                 )
@@ -622,7 +622,7 @@ private fun BusinessTypeSheet(
                         .padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LineIcon(TallyIcons.Person, Color(0xFFD97706), 22.dp, strokeWidth = 1.7f)
+                    LineIcon(TallyIcons.Person, TallyColors.GlyphTeal, 22.dp, strokeWidth = 1.7f)
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = "ব্যক্তিগত হিসাব রাখি",
@@ -680,7 +680,7 @@ private fun BusinessTypeSheet(
                                     .background(if (isSelected) Color.White else Color(0xFFF9FAFB))
                                     .border(
                                         width = if (isSelected) 1.5.dp else 1.dp,
-                                        color = if (isSelected) Color(0xFFBA1A1A) else Color(0xFFE5E7EB),
+                                        color = if (isSelected) TallyColors.Primary else Color(0xFFE5E7EB),
                                         shape = RoundedCornerShape(8.dp),
                                     )
                                     .clickable { selectedCategory = category.name }
@@ -725,7 +725,7 @@ private fun BusinessTypeSheet(
                         .fillMaxWidth()
                         .height(48.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xFFBA1A1A))
+                        .background(TallyColors.Primary)
                         .clickable {
                             val finalName = businessName.trim().ifBlank { selectedCategory }
                             onConfirm(finalName, selectedCategory, isPersonal)

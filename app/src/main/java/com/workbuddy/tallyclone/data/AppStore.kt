@@ -125,7 +125,7 @@ class AppStore {
     val activeBusiness: BusinessItem? get() = businesses.firstOrNull { it.id == activeBusinessId }
 
     /**
-     * The name shown in the gold toolbar. With মাল্টি ব্যবসা this is the *book*
+     * The name shown in the branded toolbar. With মাল্টি ব্যবসা this is the *book*
      * you are in, not the account holder's name — the two differ as soon as a
      * second book exists, and showing the account name would make a switch look
      * like it had not happened. Falls back to the profile while the book list is
@@ -363,7 +363,7 @@ class AppStore {
     }
 
     /**
-     * Re-reads just the shop profile. The drawer header and the gold toolbar
+     * Re-reads just the shop profile. The drawer header and the branded toolbar
      * both render from this slice, so a rename or a phone change made on the
      * সেটিংস screen has to land here or the old value stays on screen.
      */
@@ -567,7 +567,7 @@ class AppStore {
      * The number is the login credential, so the write goes through
      * `PATCH /api/profile`, which normalises it and refuses one another account
      * already owns. The profile slice is refreshed afterwards because the drawer
-     * header and the gold toolbar both read the number from it — leaving the old
+     * header and the branded toolbar both read the number from it — leaving the old
      * one on screen would make a successful change look like it had failed.
      */
     suspend fun changePhone(phone: String): Result<Unit> {

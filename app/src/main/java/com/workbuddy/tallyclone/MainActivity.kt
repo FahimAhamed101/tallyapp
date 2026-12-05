@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
         // request, so a returning user lands straight in their own books.
         SessionStore.init(this)
 
-        // Draw behind the status and navigation bars so the gold gradient
+        // Draw behind the status and navigation bars so the blue gradient
         // reaches the very top of the screen, exactly like the reference app.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {

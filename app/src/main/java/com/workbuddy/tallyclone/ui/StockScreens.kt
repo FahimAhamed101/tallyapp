@@ -364,7 +364,7 @@ private fun StockTotalHeader(costValue: Double) {
             Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(TallyColors.CtaRed),
+                .background(TallyColors.Primary),
             contentAlignment = Alignment.Center,
         ) {
             Text("৳", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -473,7 +473,7 @@ private fun AddItemButton(modifier: Modifier, onClick: () -> Unit) {
             .height(48.dp)
             .shadow(4.dp, RoundedCornerShape(24.dp))
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFFBA1A1A))
+            .background(TallyColors.Primary)
             .clickable { onClick() }
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -625,7 +625,7 @@ fun StockFormScreen(
                             .background(Color.White)
                             .border(
                                 width = 1.5.dp,
-                                color = Color(0xFFBA1A1A),
+                                color = TallyColors.Primary,
                                 shape = RoundedCornerShape(8.dp),
                             )
                             .clickable {
@@ -658,7 +658,7 @@ fun StockFormScreen(
                             text = "প্রোডাক্ট এর ইউনিট",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFFBA1A1A),
+                            color = TallyColors.Primary,
                         )
                     }
                 }
@@ -723,7 +723,7 @@ fun StockFormScreen(
                 Text(
                     text = message,
                     fontSize = 12.5.sp,
-                    color = TallyColors.NavRed,
+                    color = TallyColors.NavActive,
                     lineHeight = 17.sp,
                 )
             }
@@ -984,7 +984,7 @@ private fun ItemHeader(item: StockItem) {
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 10.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(TallyColors.CardCream)
+            .background(TallyColors.CardTint)
             .padding(horizontal = 14.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

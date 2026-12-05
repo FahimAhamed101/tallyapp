@@ -8,12 +8,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,6 +71,7 @@ import java.io.File
  * was entered, because both are reported on the confirmation screen. Only the
  * caller can route to it; this screen does not know about navigation.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddCustomerScreen(
     store: AppStore,
@@ -214,11 +218,25 @@ fun AddCustomerScreen(
         }
     }
 
+    // The keyboard covers the bottom of the screen, and the form has to stay
+    // usable while it is up: the বিবরণ box and the নিশ্চিত button were both
+    // stranded underneath it, out of reach of the scroll.
+    //
+    // `imePadding()` lifts the whole column by the keyboard's height, which
+    // shrinks the scrollable body to the space actually visible — so the last
+    // field can be scrolled up and the confirm button stays on screen. It
+    // also tells the form the keyboard is up, so the bottom spacer can skip
+    // the navigation bar: while the IME is showing, the IME inset already
+    // covers the bar and adding both would leave a dead gap above the
+    // keyboard.
+    val imeVisible = WindowInsets.isImeVisible
+
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .fillMaxSize()
-                .background(TallyColors.PageWhite),
+                .background(TallyColors.PageWhite)
+                .imePadding(),
         ) {
             Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
 
@@ -373,7 +391,7 @@ fun AddCustomerScreen(
                     Text(
                         text = message,
                         fontSize = 12.5.sp,
-                        color = TallyColors.NavRed,
+                        color = TallyColors.NavActive,
                         lineHeight = 17.sp,
                     )
                 }
@@ -392,7 +410,12 @@ fun AddCustomerScreen(
                 onClick = { submit() },
             )
             Spacer(Modifier.height(16.dp))
-            Spacer(Modifier.navigationBarsPadding())
+            if (!imeVisible) {
+                // The keyboard is down, so the navigation bar is the thing the
+                // button has to clear. With the keyboard up, imePadding() has
+                // already moved the button above it.
+                Spacer(Modifier.navigationBarsPadding())
+            }
         }
 
         if (showPicker) {
@@ -602,7 +625,7 @@ private fun SheetRow(label: String, icon: List<String>, onClick: () -> Unit) {
                 .background(TallyColors.SoftPill),
             contentAlignment = Alignment.Center,
         ) {
-            LineIcon(icon, TallyColors.NavRed, 20.dp, strokeWidth = 1.8f)
+            LineIcon(icon, TallyColors.NavActive, 20.dp, strokeWidth = 1.8f)
         }
         Spacer(Modifier.width(14.dp))
         Text(

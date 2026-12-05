@@ -1,5 +1,11 @@
 import Profile from './models/Profile';
 import Wallet from './models/Wallet';
+import Deposit, {
+  DEPOSIT_PAYMENT,
+  DEPOSIT_STATUS_LABEL,
+  type DepositDoc,
+  type DepositStatus,
+} from './models/Deposit';
 import Customer from './models/Customer';
 import Transaction from './models/Transaction';
 import CashboxEntry, { type CashboxKind } from './models/CashboxEntry';
@@ -39,6 +45,22 @@ export interface ProfileView {
   smsRemaining: number;
   smsLabel: string;
   appVersion: string;
+  /**
+   * ISO timestamp when the paid ad-free period ends, or null if the account has
+   * never subscribed.
+   *
+   * This is the only field that grants an entitlement. `goldPlanName` and
+   * `goldTrialDays` are display copy — a trial counter must never be used to
+   * decide whether to show ads, because it cannot be checked without knowing
+   * when it started.
+   */
+  subscriptionExpiresAt: string | null;
+  /** True once the আজীবন plan has been bought; overrides any expiry. */
+  lifetimeAdFree: boolean;
+  /** `monthly` / `quarterly` / `lifetime`, or '' when never subscribed. */
+  subscriptionPlan: string;
+  /** The expiry check, done once on the server so the client cannot get it wrong. */
+  isSubscribed: boolean;
 }
 
 interface UserLike {
@@ -76,6 +98,91 @@ export async function getProfile(user: UserLike): Promise<ProfileView> {
     smsRemaining: doc.smsRemaining,
     smsLabel: `টালি-মেসেজ অবশিষ্ট: ${toBn(doc.smsRemaining)}`,
     appVersion: doc.appVersion,
+    subscriptionExpiresAt: doc.subscriptionExpiresAt
+      ? doc.subscriptionExpiresAt.toISOString()
+      : null,
+    lifetimeAdFree: !!doc.lifetimeAdFree,
+    subscriptionPlan: doc.subscriptionPlan || '',
+    // Lifetime wins outright: a bought-forever account must stay ad-free even
+    // after any earlier dated period has run out.
+    isSubscribed:
+      !!doc.lifetimeAdFree ||
+      (!!doc.subscriptionExpiresAt && doc.subscriptionExpiresAt.getTime() > Date.now()),
+  };
+}
+
+export interface DepositView {
+  id: string;
+  amount: number;
+  amountDisplay: string;
+  senderNumber: string;
+  senderNumberDisplay: string;
+  trxId: string;
+  status: DepositStatus;
+  statusLabel: string;
+  note: string;
+  createdAt: Date;
+  reviewedAt: Date | null;
+  /**
+   * What approving this row does: credit the wallet, or grant the ad-free plan
+   * in `planId`. The admin queue shows it so "২০ টাকা" is not ambiguous.
+   */
+  purpose: 'wallet' | 'subscription';
+  planId: string;
+}
+
+/** One deposit row, formatted the way both the app and the panel show it. */
+export function depositView(doc: DepositDoc & { _id: unknown }): DepositView {
+  const status = (doc.status || 'pending') as DepositStatus;
+  return {
+    id: String(doc._id),
+    amount: doc.amount,
+    amountDisplay: money(doc.amount).display,
+    senderNumber: doc.senderNumber,
+    senderNumberDisplay: toBn(doc.senderNumber),
+    trxId: doc.trxId,
+    status,
+    statusLabel: DEPOSIT_STATUS_LABEL[status],
+    note: doc.note || '',
+    createdAt: doc.createdAt as Date,
+    reviewedAt: (doc.reviewedAt as Date | null) ?? null,
+    // Without these the admin queue cannot tell a wallet top-up from a payment
+    // for an ad-free plan, and approving "২০ টাকা" would look identical either
+    // way — one credits a balance, the other is what stops the ads.
+    purpose: (doc.purpose || 'wallet') as 'wallet' | 'subscription',
+    planId: doc.planId || '',
+  };
+}
+
+/**
+ * The deposit half of the সুদমুক্ত সঞ্চয় card: what to send, where, and the
+ * state of the requests already submitted. Sent with every wallet payload so
+ * the app renders the number from the server instead of baking it in.
+ */
+export interface DepositsView {
+  payment: { number: string; numberDisplay: string; waitHours: number; title: string };
+  pending: { count: number; total: number; totalDisplay: string };
+  items: DepositView[];
+}
+
+export async function listDeposits(owner: OwnerId, limit = 20): Promise<DepositsView> {
+  const rows = await Deposit.find({ owner }).sort({ createdAt: -1 }).limit(limit).lean();
+  const pendingRows = rows.filter((r) => r.status === 'pending');
+  const pendingTotal = pendingRows.reduce((sum, r) => sum + (r.amount || 0), 0);
+
+  return {
+    payment: {
+      number: DEPOSIT_PAYMENT.number,
+      numberDisplay: toBn(DEPOSIT_PAYMENT.number),
+      waitHours: DEPOSIT_PAYMENT.waitHours,
+      title: DEPOSIT_PAYMENT.title,
+    },
+    pending: {
+      count: pendingRows.length,
+      total: pendingTotal,
+      totalDisplay: money(pendingTotal).display,
+    },
+    items: rows.map((r) => depositView(r as never)),
   };
 }
 
@@ -85,6 +192,7 @@ export interface WalletView {
   accountOpened: boolean;
   services: { key: string; label: string; icon: string; enabled: boolean }[];
   benefits: string[];
+  deposits: DepositsView;
 }
 
 export async function getWallet(owner: OwnerId): Promise<WalletView> {
@@ -109,6 +217,7 @@ export async function getWallet(owner: OwnerId): Promise<WalletView> {
       enabled: !!s.enabled,
     })),
     benefits: doc.benefits.map((b) => String(b)),
+    deposits: await listDeposits(owner, 10),
   };
 }
 
@@ -343,9 +452,11 @@ export interface LedgerEntryView {
   dateDisplay: string;
   relative: string;
   hasPhoto: boolean;
-  /** ছবি pill: Cloudinary URL ('' when none). */
+  /** ছবি pill: Cloudinary URL ('' when none). First of [photos]. */
   photoUrl: string;
   photoPublicId: string;
+  /** Every attached photo, oldest first. Empty when none. */
+  photos: string[];
   date: Date;
 }
 
@@ -358,6 +469,7 @@ export function entryView(t: {
   hasPhoto?: boolean;
   photoUrl?: string;
   photoPublicId?: string;
+  photos?: string[];
 }): LedgerEntryView {
   return {
     id: String(t._id),
@@ -372,6 +484,15 @@ export function entryView(t: {
     hasPhoto: !!t.hasPhoto,
     photoUrl: t.photoUrl || '',
     photoPublicId: t.photoPublicId || '',
+    // Rows written before the array existed have only photoUrl, and that one
+    // photo is their whole gallery — without the fallback every old receipt
+    // would report "no photos".
+    photos:
+      t.photos && t.photos.length
+        ? t.photos.filter((p) => !!p)
+        : t.photoUrl
+          ? [t.photoUrl]
+          : [],
     date: t.date,
   };
 }

@@ -92,6 +92,36 @@ android {
  */
 tasks.withType<Test>().configureEach {
     System.getProperty("api.base")?.let { systemProperty("api.base", it) }
+
+    /*
+     * One JVM per test class.
+     *
+     * Robolectric + Compose leaks frame-clock state out of a finished test: a
+     * class that ends while an indeterminate `CircularProgressIndicator` is on
+     * screen leaves frame callbacks queued on the shared `ShadowChoreographer`,
+     * so the *next* class's `waitForIdle()` never sees an idle clock and dies
+     * with `AppNotIdleException` — in classes that pass 100% when run alone.
+     *
+     * Measured before this was set: a full-suite run produced 28 failures, 25 of
+     * them `AppNotIdleException`, spread across classes this work never touched
+     * (`StockScreenRenderTest` failed in the suite and passed 12/12 by itself).
+     * The suite also never finished — 21 minutes in, `binary/output.bin` was
+     * still 0 bytes because every assertion was paying a 60-second idle timeout.
+     *
+     * A fresh JVM per class removes the cross-class channel entirely, and has the
+     * second benefit of releasing each Robolectric sandbox's memory, which
+     * matters on this 8 GB machine where a concurrent Gradle build can otherwise
+     * push the test JVM into swap (`os::commit_memory ... paging file is too
+     * small`).
+     *
+     * Cost is one JVM start plus Robolectric init per class. Worth it: a suite
+     * that reports timeouts unrelated to the change under test is worse than no
+     * suite, because it teaches you to ignore red.
+     */
+    forkEvery = 1
+    // The Gradle default (512m) is tight once a Robolectric sandbox holds a real
+    // Compose composition; GC thrash here also surfaces as an idle timeout.
+    maxHeapSize = "2048m"
 }
 
 dependencies {

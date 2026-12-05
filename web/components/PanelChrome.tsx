@@ -8,6 +8,17 @@ import { useAdminLogoutMutation } from '@/store/authApi';
 
 const NAV: { href: string; label: string; icon: string; exact?: boolean }[] = [
   { href: '/admin', label: 'ড্যাশবোর্ড', icon: '▦', exact: true },
+  // Sits second because it is the only queue in the panel that needs an admin
+  // to act: every other screen is read-only history.
+  { href: '/admin/deposits', label: 'ডিপোজিট', icon: '৳' },
+  // The support queue is the second thing that needs a human: a user has
+  // written in and is waiting for an answer.
+  { href: '/admin/support', label: 'সাপোর্ট', icon: '✉' },
+  // These two are authoring, not accounting: the operator writes the copy that
+  // every app reads. They sit above the record lists because a change here is
+  // visible to users on their next launch.
+  { href: '/admin/notifications', label: 'নোটিফিকেশন', icon: '◉' },
+  { href: '/admin/banners', label: 'ব্যানার', icon: '▭' },
   { href: '/admin/users', label: 'ব্যবহারকারী', icon: '☰' },
   { href: '/admin/businesses', label: 'ব্যবসা সমূহ', icon: '⌂' },
   { href: '/admin/customers', label: 'কাস্টমার ও সাপ্লায়ার', icon: '◍' },

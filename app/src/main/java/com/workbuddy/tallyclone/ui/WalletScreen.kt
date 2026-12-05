@@ -51,10 +51,10 @@ fun WalletScreen(store: AppStore, onTabSelected: (Int) -> Unit) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(GoldBrush),
+                .background(HeaderBrush),
         ) {
             Column {
-                GoldHeader(
+                AppHeader(
                     businessName = store.toolbarName,
                     inboxBadge = store.profile?.inboxUnread ?: 0,
                 )
@@ -91,7 +91,7 @@ fun WalletScreen(store: AppStore, onTabSelected: (Int) -> Unit) {
                             .padding(horizontal = 20.dp)
                             .height(48.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(if (wallet.accountOpened) TallyColors.DeboGreen else TallyColors.CtaRed)
+                            .background(if (wallet.accountOpened) TallyColors.DeboGreen else TallyColors.Primary)
                             .clickable(enabled = !wallet.accountOpened) {
                                 scope.launch { store.openWalletAccount() }
                             },
@@ -131,7 +131,7 @@ private fun WalletServicesCard(services: List<WalletServiceItem>) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
-            .background(TallyColors.CardCream)
+            .background(TallyColors.CardTint)
             .padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 14.dp),
     ) {
         if (services.isEmpty()) {
@@ -193,7 +193,7 @@ private fun HeroIllustration() {
                 .size(width = 124.dp, height = 80.dp)
                 .graphicsLayer { rotationZ = -8f }
                 .clip(RoundedCornerShape(8.dp))
-                .background(TallyColors.WalletHeroRed),
+                .background(TallyColors.WalletHero),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

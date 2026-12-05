@@ -162,7 +162,7 @@ fun LedgerEntryScreen(
                 photoUrl = customer?.photoUrl?.takeIf { it.isNotBlank() },
                 initials = customer?.initials ?: "…",
                 size = 38.dp,
-                background = customer?.avatarColor ?: TallyColors.CreditAvatarOrange,
+                background = customer?.avatarColor ?: TallyColors.CreditAvatar,
                 textColor = customer?.avatarTextColor ?: Color.White,
                 fontSize = 14.sp,
             )
@@ -290,7 +290,7 @@ fun LedgerEntryScreen(
                 Text(
                     text = photoError,
                     fontSize = 12.sp,
-                    color = TallyColors.CtaRed,
+                    color = TallyColors.Primary,
                 )
             }
 

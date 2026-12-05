@@ -62,6 +62,20 @@ class ApiContractTest {
         private val CASHBOX_KEYS =
             setOf("cash_sale", "cash_purchase", "expense", "owner_in", "owner_out")
 
+        /**
+         * The wording the server puts in front of a book's receivable.
+         *
+         * `web/lib/business.ts` sends "মোট পাবো …", matching the home tab's own
+         * মোট পাবো card. Both the client fallback asserted in
+         * `modelsTolerateAPartialPayload` and the live label checked in
+         * `businessListParses` go through this constant, so the default and the
+         * server can no longer drift apart — they already did once, which left a
+         * book whose field was missing rendering "মোট পাওয়া" beside rows that
+         * said "মোট পাবো". (The admin panel's "মোট পাওয়া" column heading is a
+         * noun and is deliberately not this string.)
+         */
+        private const val RECEIVABLE_PREFIX = "মোট পাবো"
+
         /** Seeded demo accounts (see web/scripts/seed.ts). */
         private const val PHONE = "+8801706617723"
         private const val PASSWORD = "123456"
@@ -365,6 +379,14 @@ class ApiContractTest {
             assertTrue("business has no name", it.name.isNotBlank())
             assertTrue("customerCount went negative", it.customerCount >= 0)
             assertTrue("supplierCount went negative", it.supplierCount >= 0)
+            // Pins the server's wording to the same constant the client falls
+            // back to. Without this, `modelsTolerateAPartialPayload` would keep
+            // passing against a literal that the server had quietly stopped
+            // sending — which is exactly how the two drifted apart before.
+            assertTrue(
+                "receivableLabel lost its wording: ${it.receivableLabel}",
+                it.receivableLabel.startsWith("$RECEIVABLE_PREFIX "),
+            )
         }
     }
 
@@ -814,12 +836,16 @@ class ApiContractTest {
 
         // The switcher sheet is the first thing the home tab can open, so a
         // business row must degrade rather than crash on a thin payload.
+        //
+        // The wording here must be the server's, not merely *some* Bengali: a
+        // fallback that says "মোট পাওয়া" while every real row says "মোট পাবো"
+        // is a rendering difference the user sees and nobody reports.
         val business = BusinessItem.from(JSONObject())
         assertEquals("", business.id)
         assertEquals("", business.name)
         assertFalse(business.isPrimary)
         assertEquals(0, business.customerCount)
-        assertEquals("কাস্টমার ০, সাপ্লায়ার ০ | মোট পাওয়া ০.০০", business.subtitle)
+        assertEquals("কাস্টমার ০, সাপ্লায়ার ০ | $RECEIVABLE_PREFIX ০.০০", business.subtitle)
     }
 
     // ---- স্টক হিসাব --------------------------------------------------------

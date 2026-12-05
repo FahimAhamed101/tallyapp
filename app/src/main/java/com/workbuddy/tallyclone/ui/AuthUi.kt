@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 /**
  * Shared chrome for the two signed-out screens (লগইন / রেজিস্টার).
  *
- * Both screens are one column: a gold brand block at the top, then a white
+ * Both screens are one column: a blue brand block at the top, then a white
  * card holding the fields and the primary action — the same visual language the
  * signed-in tabs use, so logging in does not feel like a different app.
  */
@@ -64,8 +64,8 @@ fun AuthScaffold(
             .fillMaxSize()
             .background(TallyColors.PageWhite),
     ) {
-        // --- gold brand block ---------------------------------------------
-        Box(Modifier.fillMaxWidth().background(GoldBrush)) {
+        // --- blue brand block ---------------------------------------------
+        Box(Modifier.fillMaxWidth().background(HeaderBrush)) {
             Column {
                 Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
 
@@ -204,7 +204,7 @@ fun AuthField(
             ) {
                 LineIcon(
                     TallyIcons.Eye,
-                    if (revealed) TallyColors.NavRed else TallyColors.TextHint,
+                    if (revealed) TallyColors.NavActive else TallyColors.TextHint,
                     20.dp,
                     strokeWidth = 1.8f,
                 )
@@ -226,7 +226,7 @@ fun AuthError(message: String?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(18.dp).clip(CircleShape).background(TallyColors.NavRed),
+            Modifier.size(18.dp).clip(CircleShape).background(TallyColors.NavActive),
             contentAlignment = Alignment.Center,
         ) {
             Text("!", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -260,7 +260,7 @@ fun AuthSwitchRow(
             text = action,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.Bold,
-            color = TallyColors.NavRed,
+            color = TallyColors.NavActive,
             modifier = Modifier.clickable { onClick() },
         )
     }

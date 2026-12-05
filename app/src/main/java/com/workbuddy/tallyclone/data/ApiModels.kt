@@ -453,7 +453,7 @@ data class BusinessItem(
 ) {
     /**
      * The grey line under the name, e.g.
-     * "কাস্টমার ১, সাপ্লায়ার ০ | মোট পাওয়া ০.০০".
+     * "কাস্টমার ১, সাপ্লায়ার ০ | মোট পাবো ০.০০".
      */
     val subtitle: String get() = "$customerLabel | $receivableLabel"
 
@@ -465,7 +465,12 @@ data class BusinessItem(
             customerCount = o.optInt("customerCount", 0),
             supplierCount = o.optInt("supplierCount", 0),
             customerLabel = o.optString("customerLabel", "কাস্টমার ০, সাপ্লায়ার ০"),
-            receivableLabel = o.optString("receivableLabel", "মোট পাওয়া ০.০০"),
+            // The fallback wording must match what the server sends, or a book
+            // whose field is missing renders "মোট পাওয়া" while every other row
+            // — and the home tab's own মোট পাবো card — says "মোট পাবো". Two
+            // wordings for one figure is the kind of drift nobody files a bug
+            // for; they just stop trusting the number.
+            receivableLabel = o.optString("receivableLabel", "মোট পাবো ০.০০"),
         )
 
         /**

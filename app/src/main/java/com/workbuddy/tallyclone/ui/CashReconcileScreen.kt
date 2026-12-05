@@ -108,9 +108,9 @@ fun CashReconcileScreen(
                 PillButton(
                     label = "রিপোর্ট",
                     background = TallyColors.ReportPill,
-                    textColor = TallyColors.CtaRed,
+                    textColor = TallyColors.Primary,
                     icon = TallyIcons.Document,
-                    iconColor = TallyColors.CtaRed,
+                    iconColor = TallyColors.Primary,
                     onClick = onOpenReport,
                 )
             }

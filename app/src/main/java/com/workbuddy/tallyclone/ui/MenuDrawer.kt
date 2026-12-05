@@ -75,7 +75,7 @@ fun MenuDrawer(
         ) {
             Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars))
             DrawerHeader(profile)
-            GoldRow(profile)
+            PremiumRow(profile)
 
             Column(
                 Modifier
@@ -119,7 +119,7 @@ private fun DrawerHeader(profile: Profile?) {
             photoUrl = profile?.photoUrl?.takeIf { it.isNotBlank() },
             initials = profile?.initials ?: "…",
             size = 46.dp,
-            background = TallyColors.MenuAvatarYellow,
+            background = TallyColors.MenuAvatar,
             textColor = Color(0xFF6B4E00),
             fontSize = 16.sp,
         )
@@ -158,25 +158,25 @@ private fun LogoutRow(onLogout: () -> Unit) {
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LineIcon(TallyIcons.Logout, TallyColors.NavRed, 22.dp, strokeWidth = 1.8f)
+        LineIcon(TallyIcons.Logout, TallyColors.NavActive, 22.dp, strokeWidth = 1.8f)
         Spacer(Modifier.width(16.dp))
         Text(
             text = "লগআউট",
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = TallyColors.NavRed,
+            color = TallyColors.NavActive,
             maxLines = 1,
         )
     }
 }
 
 @Composable
-private fun GoldRow(profile: Profile?) {
+private fun PremiumRow(profile: Profile?) {
     Row(
         Modifier
             .fillMaxWidth()
             .height(62.dp)
-            .background(TallyColors.MenuGoldRow)
+            .background(TallyColors.MenuAccentRow)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -216,7 +216,7 @@ private fun SectionLabel(text: String) {
         text = text,
         fontSize = 13.5.sp,
         fontWeight = FontWeight.Bold,
-        color = TallyColors.SectionRed,
+        color = TallyColors.SectionLabel,
         modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
     )
 }
@@ -278,7 +278,7 @@ private fun DrawerFooter(version: String) {
             text = "টালিখাতা",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = TallyColors.CtaRed,
+            color = TallyColors.Primary,
         )
         Spacer(Modifier.weight(1f))
         Text(

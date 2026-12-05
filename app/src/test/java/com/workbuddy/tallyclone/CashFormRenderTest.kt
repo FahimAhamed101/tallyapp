@@ -97,18 +97,32 @@ class CashFormRenderTest {
         compose.onNodeWithText("পরিমাণ").assertIsDisplayed()
     }
 
+    /**
+     * The বিবরণ used to be a 56dp single-line box, so a description was clipped
+     * after a few words — and an empty form looks identical either way.
+     *
+     * A fixed-height comparison cannot see the difference: both fields are
+     * `TallyLabelledField`s, and the semantics node a test can reach is the
+     * inner editor, which is one text line tall in both (measured: 35px each).
+     * The property that actually distinguishes them is that the বিবরণ box grows
+     * as the text wraps while the single-line amount box cannot.
+     */
     @Test
-    fun theDescriptionBoxIsTallerThanTheAmountBox() {
+    fun theDescriptionBoxGrowsWithAMultiLineDescription() {
         val store = loadedStore()
         compose.setContent {
             CashSellScreen(store = store, onBack = {}, onOpenReport = {}, kind = "owner_out", amountLabel = "পরিমাণ")
         }
 
-        val amountHeight = compose.onAllNodes(hasSetTextAction())[0].fetchSemanticsNode().size.height
-        val descHeight = compose.onAllNodes(hasSetTextAction())[1].fetchSemanticsNode().size.height
+        val before = compose.onAllNodes(hasSetTextAction())[1].fetchSemanticsNode().size.height
+        compose.onAllNodes(hasSetTextAction())[1]
+            .performTextInput("প্রথম লাইন\nদ্বিতীয় লাইন\nতৃতীয় লাইন")
+        compose.waitForIdle()
+        val after = compose.onAllNodes(hasSetTextAction())[1].fetchSemanticsNode().size.height
+
         assertTrue(
-            "the বিবরণ box ($descHeight) must be the multi-line one, not the amount box ($amountHeight)",
-            descHeight > amountHeight * 2,
+            "the বিবরণ box must grow with a multi-line description ($before -> $after)",
+            after > before,
         )
     }
 
@@ -155,10 +169,15 @@ class CashFormRenderTest {
         compose.onNodeWithText("নিশ্চিত").performClick()
         compose.waitForIdle()
 
-        // ৯,০০০ out of a drawer holding ১,০০০ is a shortfall of ৮,০০০.
+        // ৯,০০০ out of a drawer holding ১,০০০ is a shortfall of ৮,০০০. The
+        // headline figure carries the ৳ prefix (the reference's dialog does);
+        // the two rows below it are plain magnitudes.
         compose.onNodeWithText("ক্যাশে ঘাটতি").assertIsDisplayed()
-        compose.onNodeWithText("৮,০০০.০০").assertIsDisplayed()
-        compose.onNodeWithText("১,০০০.০০").assertIsDisplayed()
+        compose.onNodeWithText("৳৮,০০০.০০").assertIsDisplayed()
+        // ১,০০০.০০ is the drawer, and it is legitimately on screen twice: once in
+        // the form header behind the dialog and again in the dialog's
+        // বর্তমান ক্যাশ row. Asserting a single node here fails on correct output.
+        compose.onAllNodesWithText("১,০০০.০০").assertCountEquals(2)
         // And the two ways to top the box up.
         compose.onNodeWithText("ক্যাশ বেচা").assertIsDisplayed()
         compose.onNodeWithText("মালিক দিল").assertIsDisplayed()

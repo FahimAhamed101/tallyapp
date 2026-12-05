@@ -70,8 +70,17 @@ const optionalDate = z
 
 // ---- auth -----------------------------------------------------------------
 
+/**
+ * `name` is optional on purpose.
+ *
+ * Sign-up asks for a mobile number and a password; a mandatory name was an
+ * extra wall in front of the only two things the account actually needs. A
+ * blank name is replaced by DEFAULT_USER_NAME in the route, because
+ * `User.name` is `required: true` and Mongoose rejects an empty string — so
+ * the field can be skipped but never stored empty.
+ */
 export const registerSchema = z.object({
-  name: z.string({ required_error: 'নাম আবশ্যক' }).trim().min(1, 'নাম আবশ্যক').max(60, 'নাম অনেক বড়'),
+  name: z.string().trim().max(60, 'নাম অনেক বড়').optional().default(''),
   phone: phoneField,
   password: z
     .string({ required_error: 'পাসওয়ার্ড দিন' })

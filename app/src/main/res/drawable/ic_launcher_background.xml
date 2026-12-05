@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The adaptive-icon background. The supplied icon pack renders its blue tile on
+  a white field (see android/mipmap-*/ic_launcher.png), so white is the colour
+  that makes the masked corners blend into the artwork.
+-->
 <color xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#EAF0F6" />
+    android:color="#FFFFFF" />

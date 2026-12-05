@@ -406,7 +406,15 @@ async function main() {
   check('customer.phone is not the owner phone', c?.phone !== ADMIN_PHONE, `got "${c?.phone}"`);
   check('ownerId is namespaced and correct', c?.ownerId === userId, `got ${c?.ownerId}`);
   check('ownerName is the owner name', c?.ownerName === USER_NAME, `got "${c?.ownerName}"`);
-  check('ownerPhone is the owner phone', c?.ownerPhone === USER_PHONE, `got "${c?.ownerPhone}"`);
+  // The account's number was changed earlier in this very run (see মোবাইল নম্বর
+  // পরিবর্তন above), so by now the owner's phone is `movedPhone`. `USER_PHONE`
+  // is the number it *registered* with, and the run deliberately proves that one
+  // no longer signs in — asserting against it here failed on a correct API,
+  // reporting `+8801346076791` (the moved number) as if it were a bug.
+  //
+  // This is the same trap as the "old number -> 401" check below: any assertion
+  // about the phone must say *which* phone it means.
+  check('ownerPhone is the owner phone', c?.ownerPhone === movedPhone, `got "${c?.ownerPhone}"`);
   check('hasPhoto present', c?.hasPhoto === false, `got ${c?.hasPhoto}`);
   check('createdAt present', typeof c?.createdAt === 'string');
   check('ledger entries returned', Array.isArray(detail.json?.entries) && detail.json.entries.length === 1);

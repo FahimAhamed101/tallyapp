@@ -182,9 +182,9 @@ fun CashSellScreen(
             PillButton(
                 label = "রিপোর্ট",
                 background = TallyColors.ReportPill,
-                textColor = TallyColors.CtaRed,
+                textColor = TallyColors.Primary,
                 icon = TallyIcons.Document,
-                iconColor = TallyColors.CtaRed,
+                iconColor = TallyColors.Primary,
                 onClick = onOpenReport,
             )
         }
@@ -237,7 +237,7 @@ fun CashSellScreen(
                     Text(
                         text = photoError,
                         fontSize = 12.sp,
-                        color = TallyColors.CtaRed,
+                        color = TallyColors.Primary,
                     )
                 }
             }

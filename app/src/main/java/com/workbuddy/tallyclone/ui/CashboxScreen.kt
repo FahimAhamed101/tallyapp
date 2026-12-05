@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 private const val MASK = "•••••"
 
 /**
- * ক্যাশবক্স tab - a cream summary card on top of the cash movements, all
+ * ক্যাশবক্স tab - a blue-tinted summary card on top of the cash movements, all
  * derived server-side from the cashbox entries.
  */
 @Composable
@@ -67,10 +67,10 @@ fun CashboxScreen(
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(GoldBrush),
+                .background(HeaderBrush),
         ) {
             Column {
-                GoldHeader(
+                AppHeader(
                     businessName = store.toolbarName,
                     inboxBadge = store.profile?.inboxUnread ?: 0,
                 )
@@ -126,7 +126,7 @@ private fun CashboxSummary(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
-            .background(TallyColors.CashboxCream),
+            .background(TallyColors.CashboxTint),
     ) {
         // --- today's sale / current cash ---------------------------------
         Row(

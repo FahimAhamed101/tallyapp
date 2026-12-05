@@ -55,13 +55,13 @@ private data class Service(
 /** The 2x4 service grid, in the reference app's order. */
 private val services = listOf(
     Service(TallyIcons.Book, TallyColors.GlyphGreen, TallyColors.ShadowGreen, "মাল্টি ব্যবসা", key = SERVICE_BUSINESSES),
-    Service(TallyIcons.Box, TallyColors.GlyphRed, TallyColors.ShadowRed, "স্টক হিসাব", key = SERVICE_STOCK),
-    Service(TallyIcons.Note, TallyColors.GlyphOrange, TallyColors.ShadowOrange, "ব্যবসার নোট", key = SERVICE_NOTES),
+    Service(TallyIcons.Box, TallyColors.GlyphBlue, TallyColors.ShadowBlue, "স্টক হিসাব", key = SERVICE_STOCK),
+    Service(TallyIcons.Note, TallyColors.GlyphTeal, TallyColors.ShadowTeal, "ব্যবসার নোট", key = SERVICE_NOTES),
     Service(TallyIcons.Bell, TallyColors.GlyphGreen, TallyColors.ShadowGreen, "গ্রুপ তাগাদা"),
-    Service(TallyIcons.Qr, TallyColors.GlyphRed, TallyColors.ShadowRed, "QR কোড"),
+    Service(TallyIcons.Qr, TallyColors.GlyphBlue, TallyColors.ShadowBlue, "QR কোড"),
     Service(TallyIcons.Cloud, TallyColors.GlyphGreen, TallyColors.ShadowGreen, "ডাটা ব্যাকআপ"),
-    Service(TallyIcons.Chat, TallyColors.GlyphRed, TallyColors.ShadowRed, "টালি-মেসেজ"),
-    Service(TallyIcons.Envelope, TallyColors.GlyphOrange, TallyColors.ShadowOrange, "ক্যাশবক্স"),
+    Service(TallyIcons.Chat, TallyColors.GlyphBlue, TallyColors.ShadowBlue, "টালি-মেসেজ"),
+    Service(TallyIcons.Envelope, TallyColors.GlyphTeal, TallyColors.ShadowTeal, "ক্যাশবক্স"),
 )
 
 /** Key for the মাল্টি ব্যবসা tile — opens the book switcher sheet. */
@@ -98,15 +98,15 @@ fun HomeScreen(
             .fillMaxSize()
             .background(TallyColors.PageWhite),
     ) {
-        // Gold block: toolbar + service grid card share one gradient background
-        // so the card's rounded top corners reveal gold underneath.
+        // Blue block: toolbar + service grid card share one gradient background
+        // so the card's rounded top corners reveal blue underneath.
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(GoldBrush),
+                .background(HeaderBrush),
         ) {
             Column {
-                GoldHeader(
+                AppHeader(
                     // The book you are in, not the account holder.
                     businessName = store.toolbarName,
                     inboxBadge = profile?.inboxUnread ?: 0,
@@ -184,7 +184,7 @@ private fun ServicesCard(onServiceClick: (String) -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
-            .background(TallyColors.CardCream)
+            .background(TallyColors.CardTint)
             .padding(start = 8.dp, end = 8.dp, top = 18.dp, bottom = 13.dp),
     ) {
         services.chunked(4).forEach { rowItems ->
@@ -376,13 +376,13 @@ private fun EmptyCustomerIllustration() {
                     Modifier
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF059669)),
+                        .background(TallyColors.Primary),
                     contentAlignment = Alignment.Center,
                 ) {
                     LineIcon(TallyIcons.Check, Color.White, 13.dp, strokeWidth = 2.4f)
                 }
                 Spacer(Modifier.width(10.dp))
-                LineIcon(TallyIcons.Person, Color(0xFFD97706), 52.dp, strokeWidth = 1.6f)
+                LineIcon(TallyIcons.Person, TallyColors.GlyphTeal, 52.dp, strokeWidth = 1.6f)
                 Spacer(Modifier.width(10.dp))
                 Box(
                     Modifier
@@ -449,7 +449,7 @@ private fun CustomerRow(
     }
 }
 
-/** The orange "start a ledger" coach-mark under the first customer row. */
+/** The teal "start a ledger" coach-mark under the first customer row. */
 @Composable
 private fun CalloutCard(name: String) {
     Row(
@@ -462,7 +462,7 @@ private fun CalloutCard(name: String) {
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LineIcon(TallyIcons.HandDoc, TallyColors.GlyphOrange, 40.dp, strokeWidth = 1.5f)
+        LineIcon(TallyIcons.HandDoc, TallyColors.GlyphTeal, 40.dp, strokeWidth = 1.5f)
         Spacer(Modifier.width(14.dp))
         Column {
             Text(
@@ -493,7 +493,7 @@ private fun CtaButton(modifier: Modifier, onClick: () -> Unit) {
         modifier
             .height(47.4.dp)
             .clip(RoundedCornerShape(50))
-            .background(TallyColors.CtaRed)
+            .background(TallyColors.Primary)
             .clickable { onClick() }
             .padding(start = 12.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

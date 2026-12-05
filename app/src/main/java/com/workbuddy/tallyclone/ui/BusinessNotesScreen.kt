@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -142,6 +145,7 @@ fun BusinessNotesScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(top = 12.dp),
+                contentPadding = WindowInsets.navigationBars.asPaddingValues(),
             ) {
                 // Inline entry row at top when adding
                 if (isAdding) {
@@ -169,7 +173,7 @@ fun BusinessNotesScreen(
                                     fontSize = 15.sp,
                                     color = TallyColors.TextPrimary,
                                 ),
-                                cursorBrush = SolidColor(TallyColors.CtaRed),
+                                cursorBrush = SolidColor(TallyColors.Primary),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(onDone = { submitNote() }),
@@ -214,10 +218,11 @@ fun BusinessNotesScreen(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
                         .padding(end = 18.dp, bottom = 24.dp)
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(if (hasText) Color(0xFF108A00) else Color(0xFF9CA3AF))
+                        .background(if (hasText) TallyColors.Primary else Color(0xFF9CA3AF))
                         .clickable { submitNote() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -227,10 +232,11 @@ fun BusinessNotesScreen(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
                         .padding(end = 18.dp, bottom = 24.dp)
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(TallyColors.CtaRed)
+                        .background(TallyColors.Primary)
                         .clickable {
                             isAdding = true
                             newText = ""

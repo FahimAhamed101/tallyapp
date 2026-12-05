@@ -412,7 +412,7 @@ fun PinScreen(
                         text = "PIN সরান",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TallyColors.NavRed,
+                        color = TallyColors.NavActive,
                     )
                 }
             }
@@ -429,7 +429,7 @@ private fun FieldError(message: String) {
     Text(
         text = message,
         fontSize = 12.5.sp,
-        color = TallyColors.NavRed,
+        color = TallyColors.NavActive,
     )
 }
 

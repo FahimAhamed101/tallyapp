@@ -50,9 +50,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The gold wash that sits behind the status bar and the toolbar. */
-val GoldBrush: Brush = Brush.horizontalGradient(
-    listOf(TallyColors.GoldStart, TallyColors.GoldEnd),
+/** The blue wash that sits behind the status bar and the toolbar. */
+val HeaderBrush: Brush = Brush.horizontalGradient(
+    listOf(TallyColors.HeaderStart, TallyColors.HeaderEnd),
 )
 
 /**
@@ -66,13 +66,13 @@ val GoldBrush: Brush = Brush.horizontalGradient(
 fun Modifier.backSemantics(): Modifier = semantics { contentDescription = "পেছনে" }
 
 // ---------------------------------------------------------------------------
-// Gold toolbar (shared by টালি / ক্যাশবক্স / ওয়ালেট)
+// Branded toolbar (shared by টালি / ক্যাশবক্স / ওয়ালেট)
 // ---------------------------------------------------------------------------
 
 @Composable
-fun GoldHeader(
+fun AppHeader(
     businessName: String = "fahim",
-    goldLabel: String = "গোল্ড (ট্রায়াল)",
+    planLabel: String = "গোল্ড (ট্রায়াল)",
     inboxBadge: Int = 0,
     onBusinessClick: (() -> Unit)? = null,
 ) {
@@ -89,7 +89,7 @@ fun GoldHeader(
             Spacer(Modifier.height(4.dp))
             Box(Modifier.height(21.dp), contentAlignment = Alignment.CenterStart) {
                 Text(
-                    text = goldLabel,
+                    text = planLabel,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = TallyColors.TextPrimary,
@@ -113,7 +113,7 @@ private fun BusinessChip(name: String, onClick: (() -> Unit)? = null) {
         Modifier
             .height(24.dp)
             .clip(RoundedCornerShape(50))
-            .background(TallyColors.CardCream)
+            .background(TallyColors.CardTint)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(start = 7.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -216,7 +216,7 @@ fun BottomNav(selected: Int, onSelect: (Int) -> Unit) {
                             .width(56.dp)
                             .height(28.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(if (active) TallyColors.NavRedBg else Color.Transparent),
+                            .background(if (active) TallyColors.NavActiveBg else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {
                         TabIcon(tab.paths, active)
@@ -226,7 +226,7 @@ fun BottomNav(selected: Int, onSelect: (Int) -> Unit) {
                         Text(
                             text = tab.label,
                             fontSize = 10.sp,
-                            color = if (active) TallyColors.NavRed else TallyColors.TextSecondary,
+                            color = if (active) TallyColors.NavActive else TallyColors.TextSecondary,
                             fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
                             maxLines = 1,
                         )
@@ -246,13 +246,13 @@ private fun TabIcon(paths: List<String>, active: Boolean) {
     // matching the reference; the other tabs stay as plain outlines.
     if (active && paths === TallyIcons.NavTally) {
         Box(Modifier.size(24.dp)) {
-            SolidIcon(listOf(paths.first()), TallyColors.NavRed, 24.dp)
-            LineIcon(listOf(paths.last()), TallyColors.NavRedBg, 24.dp, strokeWidth = 2.0f)
+            SolidIcon(listOf(paths.first()), TallyColors.NavActive, 24.dp)
+            LineIcon(listOf(paths.last()), TallyColors.NavActiveBg, 24.dp, strokeWidth = 2.0f)
         }
     } else {
         LineIcon(
             paths = paths,
-            color = if (active) TallyColors.NavRed else TallyColors.TextSecondary,
+            color = if (active) TallyColors.NavActive else TallyColors.TextSecondary,
             size = 24.dp,
             strokeWidth = 1.8f,
         )
@@ -300,7 +300,7 @@ fun PillButton(
     }
 }
 
-/** Full-width red / pink capsule action button. */
+/** Full-width blue capsule action button. */
 @Composable
 fun ConfirmButton(
     label: String = "নিশ্চিত",
@@ -313,7 +313,7 @@ fun ConfirmButton(
             .fillMaxWidth()
             .height(48.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (enabled) TallyColors.CtaRed else TallyColors.DisabledPink)
+            .background(if (enabled) TallyColors.Primary else TallyColors.DisabledFill)
             .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
@@ -429,8 +429,8 @@ fun TallyLabelledField(
     // The label goes red as soon as the field is in play — focused or filled —
     // while the outline only reddens on focus, which is what the reference
     // shows on a form with one filled field and one being typed into.
-    val labelColor = if (focused || value.isNotEmpty()) TallyColors.CtaRed else TallyColors.TextHint
-    val borderColor = if (focused) TallyColors.CtaRed else TallyColors.FieldBorder
+    val labelColor = if (focused || value.isNotEmpty()) TallyColors.Primary else TallyColors.TextHint
+    val borderColor = if (focused) TallyColors.Primary else TallyColors.FieldBorder
 
     Box(modifier.fillMaxWidth()) {
         Row(
@@ -502,7 +502,7 @@ fun AvatarWithCamera(
                 .align(Alignment.BottomEnd)
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(if (uploading) TallyColors.NavRed else Color(0xFF8A8A8A))
+                .background(if (uploading) TallyColors.NavActive else Color(0xFF8A8A8A))
                 .border(1.5.dp, Color.White, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -527,7 +527,7 @@ fun RadioPill(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val border = if (selected) TallyColors.NavRed else TallyColors.FieldBorder
+    val border = if (selected) TallyColors.NavActive else TallyColors.FieldBorder
     Row(
         modifier
             .height(44.dp)
@@ -542,14 +542,14 @@ fun RadioPill(
             Modifier
                 .size(18.dp)
                 .clip(CircleShape)
-                .border(if (selected) 5.dp else 1.6.dp, if (selected) TallyColors.NavRed else Color(0xFF8A8A8A), CircleShape),
+                .border(if (selected) 5.dp else 1.6.dp, if (selected) TallyColors.NavActive else Color(0xFF8A8A8A), CircleShape),
         )
         Spacer(Modifier.width(10.dp))
         Text(
             text = label,
             fontSize = 15.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) TallyColors.NavRed else TallyColors.TextBody,
+            color = if (selected) TallyColors.NavActive else TallyColors.TextBody,
             maxLines = 1,
         )
     }

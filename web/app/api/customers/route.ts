@@ -47,6 +47,38 @@ export const POST = handler(async (req: NextRequest) => {
   }
   const { name, phone, type, note, photoUrl, photoPublicId } = parsed.data;
 
+  /*
+   * A double-tap on নিশ্চিত used to create two customers.
+   *
+   * The button does disable itself, but on a slow connection the first tap looks
+   * like it did nothing, so the user taps again — and by then the second request
+   * is already in flight. Two rows, one customer, which is exactly what
+   * Anaybonik reported as "প্রত্যেকটার নাম দুইটা করে সেভ হইছে".
+   *
+   * Same name, same book, moments apart is a retry. Handing back the row that
+   * already exists makes the create idempotent, so the duplicate never forms.
+   *
+   * Deliberately a time window rather than a unique index: two real customers
+   * can share a name (two "করিম স্টোর" in one bazar), and a unique index would
+   * either reject the second one or fail outright against the duplicates already
+   * sitting in this database.
+   */
+  const retryWindow = new Date(Date.now() - 5 * 60 * 1000);
+  const existing = await Customer.findOne({
+    owner: user._id,
+    business: business._id,
+    name: name.trim(),
+    createdAt: { $gte: retryWindow },
+  }).collation({ locale: 'en', strength: 2 });
+
+  if (existing) {
+    return NextResponse.json({
+      ok: true,
+      duplicate: true,
+      customer: customerView(existing),
+    });
+  }
+
   const [bg, fg] = Customer.pickAvatar(name);
   const doc = await Customer.create({
     owner: user._id,

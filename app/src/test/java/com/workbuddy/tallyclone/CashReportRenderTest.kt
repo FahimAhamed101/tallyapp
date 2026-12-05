@@ -171,8 +171,13 @@ class CashReportRenderTest {
         compose.onNodeWithText("২,৫০০.০০").assertIsDisplayed()
         compose.onNodeWithText("২,০০০.০০").assertIsDisplayed()
 
-        // The month table leaves the owner out, so there is no মালিক দিল row.
-        compose.onAllNodesWithText("মালিক দিল").assertCountEquals(0)
+        // The month *table* leaves the owner out, but the owner card below it
+        // does label its two figures মালিক দিল / মালিক নিল — so each appears
+        // exactly once. Counting the amount is what proves the table carries no
+        // owner row: ২,৫০০.০০ would otherwise show up a second time as one.
+        compose.onAllNodesWithText("মালিক দিল").assertCountEquals(1)
+        compose.onAllNodesWithText("মালিক নিল").assertCountEquals(1)
+        compose.onAllNodesWithText("২,৫০০.০০").assertCountEquals(1)
     }
 
     @Test

@@ -82,7 +82,7 @@ fun ErrorBanner(store: AppStore, onRetry: () -> Unit) {
             Modifier
                 .size(18.dp)
                 .clip(CircleShape)
-                .background(TallyColors.NavRed),
+                .background(TallyColors.NavActive),
             contentAlignment = Alignment.Center,
         ) {
             Text("!", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
@@ -99,7 +99,7 @@ fun ErrorBanner(store: AppStore, onRetry: () -> Unit) {
         Box(
             Modifier
                 .clip(RoundedCornerShape(50))
-                .background(TallyColors.NavRed)
+                .background(TallyColors.NavActive)
                 .clickable {
                     store.clearError()
                     onRetry()
@@ -121,7 +121,7 @@ fun LoadingBox(modifier: Modifier = Modifier, label: String = "লোড হচ�
     ) {
         CircularProgressIndicator(
             modifier = Modifier.size(28.dp),
-            color = TallyColors.NavRed,
+            color = TallyColors.NavActive,
             strokeWidth = 3.dp,
         )
         Spacer(Modifier.height(10.dp))
@@ -152,7 +152,7 @@ fun BootOverlay(label: String = "সার্ভার থেকে ডাটা
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(
                 modifier = Modifier.size(34.dp),
-                color = TallyColors.NavRed,
+                color = TallyColors.NavActive,
                 strokeWidth = 3.dp,
             )
             Spacer(Modifier.height(14.dp))

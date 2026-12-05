@@ -33,6 +33,26 @@ const ProfileSchema = new Schema(
     smsRemaining: { type: Number, default: 10 },
     appVersion: { type: String, default: '৭.১৭.০' },
 
+    /**
+     * End of the paid ad-free period; null means "never subscribed".
+     *
+     * A real timestamp rather than a day counter, because an entitlement has to
+     * be checkable at read time. `goldTrialDays` above is display copy and
+     * cannot answer "is this account ad-free right now?" without also knowing
+     * when it began.
+     */
+    subscriptionExpiresAt: { type: Date, default: null },
+    /** The Play Billing product that granted the current period, for support. */
+    subscriptionProduct: { type: String, default: '' },
+    /**
+     * The আজীবন plan, bought once. A separate boolean rather than an expiry set
+     * to some far-future date: "forever" is not a date, and a sentinel date is
+     * the kind of thing that silently expires in 2099.
+     */
+    lifetimeAdFree: { type: Boolean, default: false },
+    /** Which plan granted the entitlement — `monthly` / `quarterly` / `lifetime`. */
+    subscriptionPlan: { type: String, default: '' },
+
     /** সাধারণ সেটিংস — the two toggles on the সেটিংস screen. */
     settings: {
       /** টাকার অঙ্কে দশমিক: show paisa, e.g. ১২,০০০.০০ rather than ১২,০০০. */

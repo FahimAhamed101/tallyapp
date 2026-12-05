@@ -427,7 +427,7 @@ object TallyIcons {
         "M15.4 5.8L17.6 3.6L19.8 5.8",
     )
 
-    /** Orange "start your ledger" glyph: a hand holding a note with an out-arrow. */
+    /** Teal "start your ledger" glyph: a hand holding a note with an out-arrow. */
     val HandDoc = listOf(
         "M8.2 12.6L8.2 8.2C8.2 7.4 8.8 6.8 9.6 6.8C10.4 6.8 11 7.4 11 8.2L11 11.6",
         "M11 11.6L11 7.2C11 6.4 11.6 5.8 12.4 5.8C13.2 5.8 13.8 6.4 13.8 7.2L13.8 11.6",

@@ -134,7 +134,7 @@ export interface BusinessView {
   receivable: number;
   /** "কাস্টমার ১, সাপ্লায়ার ০" — the sheet's row subtitle, part one. */
   customerLabel: string;
-  /** "মোট পাওয়া ০.০০" — the sheet's row subtitle, part two. */
+  /** "মোট পাবো ০.০০" — the sheet's row subtitle, part two. */
   receivableLabel: string;
   createdAt: Date;
 }

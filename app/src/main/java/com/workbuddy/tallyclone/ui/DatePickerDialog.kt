@@ -142,7 +142,7 @@ fun TallyDatePickerDialog(
                     // button of its own, and two identical labels on screen make
                     // every text-based assertion ambiguous.
                     label = "ঠিক আছে",
-                    background = TallyColors.CtaRed,
+                    background = TallyColors.Primary,
                     textColor = Color.White,
                     onClick = {
                         onConfirm(dateAtNoon(selected.year, selected.monthValue, selected.dayOfMonth))
@@ -172,8 +172,8 @@ private fun MonthStepper(icon: List<String>, description: String, onClick: () ->
 @Composable
 private fun DayCell(day: LocalDate, selected: Boolean, today: Boolean, onSelect: () -> Unit) {
     val shape = CircleShape
-    val bg = if (selected) TallyColors.CtaRed else Color.Transparent
-    val ring = if (today && !selected) Modifier.border(1.5.dp, TallyColors.CtaRed, shape) else Modifier
+    val bg = if (selected) TallyColors.Primary else Color.Transparent
+    val ring = if (today && !selected) Modifier.border(1.5.dp, TallyColors.Primary, shape) else Modifier
     Box(
         Modifier
             .size(34.dp)
@@ -189,7 +189,7 @@ private fun DayCell(day: LocalDate, selected: Boolean, today: Boolean, onSelect:
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = when {
                 selected -> Color.White
-                today -> TallyColors.CtaRed
+                today -> TallyColors.Primary
                 else -> TallyColors.TextPrimary
             },
             maxLines = 1,

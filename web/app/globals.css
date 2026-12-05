@@ -254,6 +254,25 @@ button {
   gap: 12px;
 }
 
+/* The dashboard carries eight KPI cards. auto-fit fits six of them on a 1440px
+   screen and strands two on a second row at 1/6 width, so the block reads as a
+   mistake. Four columns makes it a deliberate 4x2. */
+.stat-grid.dash8 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .stat-grid.dash8 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .stat-grid.dash8 {
+    grid-template-columns: 1fr;
+  }
+}
+
 .stat {
   background: var(--card);
   border: 1px solid var(--line);
@@ -868,4 +887,174 @@ table.data tbody tr:last-child td {
 .ep-auth {
   flex: 0 0 auto;
   margin-top: 2px;
+}
+
+/* ---- dashboard --------------------------------------------------------- */
+
+/* Two cards side by side when there is room, stacked when there is not. The
+   `+ .card` rule has to be neutralised or the second card in a row inherits the
+   global 16px top margin and the row goes out of alignment. */
+.dash-2col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.dash-2col > .card + .card {
+  margin-top: 0;
+}
+
+/* Under this width the 330px floor in minmax() is wider than the content
+   column itself, so the grid pushes the whole page sideways instead of
+   wrapping. One column is the only thing that fits anyway. */
+@media (max-width: 760px) {
+  .dash-2col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Seven-day activity chart. Pure CSS bars — the panel ships no chart library,
+   and a 7-bar histogram does not justify adding one. */
+.bars {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 152px;
+  padding: 4px 2px 0;
+}
+
+.bar-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Fixed height on purpose: the bar heights are computed in pixels in the page
+   (BAR_STACK_PX), and a percentage height inside a flex-derived box is not a
+   definite height in every engine. Keep the two in step. */
+.bar-stack {
+  height: 118px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Rounded top only, so the two series read as one stacked column. */
+.bar-fill {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--gold) 0%, var(--gold-dark) 100%);
+  min-height: 2px;
+}
+
+.bar-fill.alt {
+  background: linear-gradient(180deg, #5b8def 0%, var(--blue) 100%);
+}
+
+.bar-fill.zero {
+  background: var(--line);
+}
+
+.bar-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  /* The column is a narrow flex child. Without nowrap the label shrinks to the
+     width of one glyph and the digits stack vertically ("2 / 0 / 1"). */
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.bar-day {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* A total the panel refused to print, because the sum is dominated by corrupt
+   amounts. Red on purpose: it is a data-quality signal, not a formatting quirk. */
+.num.bad {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.legend .g {
+  background: var(--gold);
+}
+
+.legend .b {
+  background: var(--blue);
+}
+
+/* Compact rows used by the "needs attention" cards. */
+.mini-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.mini-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line-2);
+}
+
+.mini-row:first-child {
+  border-top: 0;
+}
+
+.mini-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.mini-row .t {
+  font-weight: 600;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-row .s {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The API-coverage table's path column. */
+.ep-path-mini {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
 }

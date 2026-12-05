@@ -18,6 +18,16 @@ import { formatZodError, registerSchema } from '@/lib/validators';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * Stored when sign-up is completed without a name.
+ *
+ * It has to be a real string: `User.name` is `required: true`, and Mongoose
+ * treats '' as a missing required value. Keeping it a normal Bengali word also
+ * means the greeting ("প্রিয় ব্যবহারকারী, আপনাকে স্বাগতম!") reads correctly
+ * rather than showing a blank or a phone number.
+ */
+const DEFAULT_USER_NAME = 'ব্যবহারকারী';
+
 export const POST = handler(async (req: NextRequest) => {
   await dbConnect();
 
@@ -27,7 +37,7 @@ export const POST = handler(async (req: NextRequest) => {
     throw badRequest('ইনপুট সঠিক নয়', formatZodError(parsed.error));
   }
 
-  const cleanName = parsed.data.name;
+  const cleanName = parsed.data.name || DEFAULT_USER_NAME;
   const cleanPhone = User.normalizePhone(parsed.data.phone);
   if (!User.isValidPhone(cleanPhone)) throw badRequest('সঠিক মোবাইল নম্বর দিন');
 

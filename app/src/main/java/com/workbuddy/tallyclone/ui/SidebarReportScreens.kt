@@ -266,7 +266,7 @@ fun FilterDateBar(
                     checked = isChecked,
                     onCheckedChange = onCheck,
                     colors = CheckboxDefaults.colors(
-                        checkedColor = Color(0xFFBA1A1A),
+                        checkedColor = TallyColors.Primary,
                         uncheckedColor = Color(0xFF9CA3AF),
                     ),
                     modifier = Modifier.size(20.dp),
@@ -989,7 +989,7 @@ private fun DueRowItem(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Orange circle avatar with Taka symbol ৳
+            // Blue circle avatar with Taka symbol ৳
             Box(
                 Modifier
                     .size(42.dp)
@@ -1119,7 +1119,7 @@ fun CashAccountReportScreen(
                             .fillMaxWidth()
                             .height(2.5.dp)
                             .align(Alignment.BottomCenter)
-                            .background(Color(0xFFBA1A1A)),
+                            .background(TallyColors.Primary),
                     )
                 }
             }
@@ -1146,7 +1146,7 @@ fun CashAccountReportScreen(
                             .fillMaxWidth()
                             .height(2.5.dp)
                             .align(Alignment.BottomCenter)
-                            .background(Color(0xFFBA1A1A)),
+                            .background(TallyColors.Primary),
                     )
                 }
             }
@@ -1316,7 +1316,7 @@ private fun CashboxReportTab(
                     .fillMaxWidth()
                     .height(48.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFFBA1A1A))
+                    .background(TallyColors.Primary)
                     .clickable { onReconcile() },
                 contentAlignment = Alignment.Center,
             ) {

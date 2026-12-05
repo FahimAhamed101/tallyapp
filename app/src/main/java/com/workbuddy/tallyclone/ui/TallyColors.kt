@@ -3,42 +3,59 @@ package com.workbuddy.tallyclone.ui
 import androidx.compose.ui.graphics.Color
 
 /**
- * Colour palette sampled directly from the reference app (720x1520 px @ 280 dpi)
- * so the clone matches pixel-for-pixel.
+ * The app palette.
+ *
+ * The chrome is built from the blue of the supplied app icon — an azure-to-royal
+ * ramp sampled straight out of the launcher mipmaps (#0080F0 at the highlight,
+ * #0050E0 in the body, #0030B0 in the shade, #000030 in the deepest shadow), so
+ * the launcher icon and the interface read as one product.
+ *
+ * Deliberately NOT blue: the money-direction colours. Red means "পাবো"
+ * (receivable) and green means "দেবো" (payable); the same pair marks স্টক ইন
+ * against স্টক আউট, income against expense rows, and the স্টক কম warning. Those
+ * are semantics, not decoration — repainting them to match the theme would make
+ * the ledger lie. Gold survives for the crown and the premium marks, mirroring
+ * the gold coins in the icon.
+ *
+ * Every colour here is therefore one of three things: brand blue, a neutral, or
+ * a money/danger semantic that is intentionally left alone.
  */
 object TallyColors {
 
-    // ---- gold gradient behind the status bar + toolbar ----------------
-    val GoldStart = Color(0xFFCCAA67)
-    val GoldEnd = Color(0xFFEBD6AD)
+    // ---- blue gradient behind the status bar + toolbar -----------------
+    val HeaderStart = Color(0xFF1F7FE8)
+    val HeaderEnd = Color(0xFF0A3A96)
 
     // ---- surfaces ------------------------------------------------------
     val PageWhite = Color(0xFFFFFFFF)
-    val CardCream = Color(0xFFFAF5EB)
+    val CardTint = Color(0xFFF3F8FE)
     val FieldGray = Color(0xFFF2F2F2)
     val DividerGray = Color(0xFFE6E6E6)
 
-    // ---- reds ----------------------------------------------------------
-    val CtaRed = Color(0xFFBA1414)
+    // ---- money direction: receivable / money out (semantic, not themed) --
     val ZeroRed = Color(0xFFB81414)
-    val NavRed = Color(0xFFB81414)
-    val NavRedBg = Color(0xFFFCE8E8)
     val PaboRed = Color(0xFFE61919)
     val BadgeRed = Color(0xFFE61919)
 
-    // ---- greens --------------------------------------------------------
+    // ---- money direction: payable / money in (semantic, not themed) -----
     val ZeroGreen = Color(0xFF1C7D50)
     val DeboGreen = Color(0xFF4CAF50)
     val AvatarBg = Color(0xFFD1FAD1)
 
+    // ---- brand blue: the CTA, the active nav tab, the drawer headings ---
+    val Primary = Color(0xFF0D5FD6)
+    val NavActive = Color(0xFF0D5FD6)
+    val NavActiveBg = Color(0xFFE4EFFC)
+    val SectionLabel = Color(0xFF0A3A9E)
+
     // ---- service-icon line art + soft shadow tints ---------------------
     val GlyphGreen = Color(0xFF2E9E2E)
-    val GlyphRed = Color(0xFFC02B2B)
-    val GlyphOrange = Color(0xFFF37B26)
+    val GlyphBlue = Color(0xFF1565D8)
+    val GlyphTeal = Color(0xFF0E97C6)
 
     val ShadowGreen = Color(0xFFBDF5B8)
-    val ShadowRed = Color(0xFFF7BABA)
-    val ShadowOrange = Color(0xFFF9E0CA)
+    val ShadowBlue = Color(0xFFC6DCF9)
+    val ShadowTeal = Color(0xFFC4E9F6)
 
     // ---- text ----------------------------------------------------------
     val TextPrimary = Color(0xFF1A1A1A)
@@ -49,8 +66,8 @@ object TallyColors {
     val CrownGold = Color(0xFFD9A93C)
 
     // ---- cashbox dashboard ---------------------------------------------
-    val CashboxCream = Color(0xFFF5EBD6)
-    val ReportPill = Color(0xFFEBD6AD)
+    val CashboxTint = Color(0xFFE9F2FD)
+    val ReportPill = Color(0xFFCFE2FA)
     val SoftPill = Color(0xFFF5F5F5)
     val RowGreenCircle = Color(0xFFEDF7EE)
     val RowRedCircle = Color(0xFFF3D0D1)
@@ -60,22 +77,21 @@ object TallyColors {
     val AmountRed = Color(0xFFB82329)
 
     // ---- menu drawer ---------------------------------------------------
-    val MenuAvatarYellow = Color(0xFFFCCD29)
-    val MenuGoldRow = Color(0xFFDBBC7D)
-    val SectionRed = Color(0xFFB81414)
+    val MenuAvatar = Color(0xFF2E8BF5)
+    val MenuAccentRow = Color(0xFFC3DAF7)
 
     // ---- wallet --------------------------------------------------------
     val MutedIcon = Color(0xFFC9C9C9)
     val MutedText = Color(0xFF9E9E9E)
-    val WalletHeroRed = Color(0xFFE1251B)
+    val WalletHero = Color(0xFF0D5FD6)
     val WalletHeroCheck = Color(0xFF3AAE4C)
 
     // ---- forms ---------------------------------------------------------
     val FieldBorder = Color(0xFFCCCCCC)
-    val DisabledPink = Color(0xFFF7DEDF)
-    val CreditAvatarOrange = Color(0xFFFC8A32)
+    val DisabledFill = Color(0xFFDCE7F5)
+    val CreditAvatar = Color(0xFF2E8BF5)
     val InfoBlue = Color(0xFF2685D9)
     val InfoBg = Color(0xFFEDF5FC)
-    val CalloutBorder = Color(0xFFF3C99B)
+    val CalloutBorder = Color(0xFFA8C9F0)
     val Scrim = Color(0x66000000)
 }
