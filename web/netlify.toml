@@ -1,0 +1,6 @@
+# Netlify runs `next build` and deploys the output with its Next.js runtime
+# (installed automatically). Don't add `next start` here: it starts a server
+# that never exits, so the build hangs until it times out.
+[build]
+  command = "npm run build"
+  publish = ".next"
