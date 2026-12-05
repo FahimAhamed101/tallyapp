@@ -4,3 +4,8 @@
 [build]
   command = "npm run build"
   publish = ".next"
+
+# Required: turns the `.next` output into Netlify Functions + routing. Without
+# it, the raw `.next` folder is uploaded as static files and every URL 404s.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
