@@ -95,6 +95,12 @@ export const changePasswordSchema = z.object({
   newPassword: z.string().min(6, 'পাসওয়ার্ড কমপক্ষে 6 অক্ষরের হতে হবে'),
 });
 
+/** Forgot-password: the number is the identity, so only it plus the new secret. */
+export const forgotPasswordSchema = z.object({
+  phone: phoneField,
+  newPassword: z.string({ required_error: 'নতুন পাসওয়ার্ড দিন' }).min(6, 'পাসওয়ার্ড কমপক্ষে 6 অক্ষরের হতে হবে'),
+});
+
 // ---- customers ------------------------------------------------------------
 
 export const customerCreateSchema = z.object({
